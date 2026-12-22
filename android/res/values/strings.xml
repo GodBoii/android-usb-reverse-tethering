@@ -31,11 +31,11 @@
     <string name="main_step_2">Plug this phone in with a USB cable.</string>
     <string name="main_step_3">Choose this phone and select Trust and connect.</string>
     <string name="main_ready_note">The first time, Android asks to set up a VPN. The app needs it to send your traffic through the cable. Any other VPN turns off while you’re connected.</string>
-    <string name="main_ended_note">Plug the cable back in or open USB Relay on your PC, then tap Connect.</string>
+    <string name="main_ended_note">To reconnect, plug the cable in and select Connect in USB Relay on your PC.</string>
     <string name="main_connected_encrypted_title">Encrypted to your PC</string>
     <string name="main_connected_encrypted_subtitle">TLS 1.3, and the PC’s identity is verified</string>
     <string name="main_failed_check_1">The cable is plugged in at both ends.</string>
-    <string name="main_failed_check_2">USB Relay is open on your PC.</string>
+    <string name="main_failed_check_2">USB Relay is open on your PC. If you disconnected, select Connect there.</string>
     <string name="main_failed_check_3">Your PC is awake and online.</string>
     <string name="main_config_check_1">Open USB Relay on your PC.</string>
     <string name="main_config_check_2">Choose this phone and select Trust and connect.</string>
@@ -76,6 +76,7 @@
 
     <!-- AboutDialog -->
     <string name="about_license_title">GNU GPL version 3</string>
+    <string name="about_license_notice">Copyright 2026 USB Relay contributors.\n\nFree software under GNU GPL version 3 only. You may redistribute and modify it under that license. This program comes with no warranty.</string>
     <string name="about_license_fallback">The GPL license is also included in the Windows package and source repository.</string>
     <string name="about_third_party_button">Font and icon licenses</string>
     <string name="about_third_party_title">Font and icon licenses</string>
