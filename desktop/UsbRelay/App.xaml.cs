@@ -306,7 +306,7 @@ public static class UiText
             .Replace(".resources", "", StringComparison.Ordinal),
         typeof(UiText).Assembly);
 
-    // Reverse table built once: exact English manager text -> Manager* key.
+    // Reverse table built once: exact English text -> Manager* (daemon) or BackendError* (desktop) key.
     private static readonly System.Collections.Generic.Dictionary<string, string> ManagerKeysByEnglishText = BuildManagerKeysByEnglishText();
 
     private static System.Collections.Generic.Dictionary<string, string> BuildManagerKeysByEnglishText()
@@ -317,7 +317,7 @@ public static class UiText
         {
             foreach (DictionaryEntry entry in neutral)
             {
-                if (entry.Key is string key && key.StartsWith("Manager", StringComparison.Ordinal)
+                if (entry.Key is string key && (key.StartsWith("Manager", StringComparison.Ordinal) || key.StartsWith("BackendError", StringComparison.Ordinal))
                     && entry.Value is string text)
                     table[text] = key;
             }

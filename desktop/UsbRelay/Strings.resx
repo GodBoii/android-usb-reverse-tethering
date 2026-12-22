@@ -687,25 +687,25 @@ Traffic and device identifiers omitted.</value>
   <data name="TrayPhoneInternet" xml:space="preserve">
     <value>Using your phone’s internet</value>
   </data>
-  <data name="ManagerBackendStopped" xml:space="preserve">
+  <data name="BackendErrorStopped" xml:space="preserve">
     <value>The private connection manager stopped unexpectedly.</value>
   </data>
-  <data name="ManagerBackendUnavailable" xml:space="preserve">
+  <data name="BackendErrorUnavailable" xml:space="preserve">
     <value>The connection manager is unavailable.</value>
   </data>
-  <data name="ManagerBackendStartup" xml:space="preserve">
+  <data name="BackendErrorStartup" xml:space="preserve">
     <value>Private manager could not start</value>
   </data>
-  <data name="ManagerNotRunning" xml:space="preserve">
+  <data name="BackendErrorNotRunning" xml:space="preserve">
     <value>Connection manager is not running</value>
   </data>
-  <data name="ManagerDisconnectedError" xml:space="preserve">
+  <data name="BackendErrorDisconnectedError" xml:space="preserve">
     <value>Manager disconnected</value>
   </data>
-  <data name="ManagerOperationFailed" xml:space="preserve">
+  <data name="BackendErrorOperationFailed" xml:space="preserve">
     <value>Operation failed</value>
   </data>
-  <data name="ManagerSettingsSave" xml:space="preserve">
+  <data name="BackendErrorSettingsSave" xml:space="preserve">
     <value>could not save settings securely</value>
   </data>
 </root>

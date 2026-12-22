@@ -687,25 +687,25 @@ Trafik ve cihaz tanımlayıcıları hariç tutulmuştur.</value>
   <data name="TrayPhoneInternet" xml:space="preserve">
     <value>Telefonunuzun interneti kullanılıyor</value>
   </data>
-  <data name="ManagerBackendStopped" xml:space="preserve">
+  <data name="BackendErrorStopped" xml:space="preserve">
     <value>Bağlantı yöneticisi beklenmedik bir şekilde durdu.</value>
   </data>
-  <data name="ManagerBackendUnavailable" xml:space="preserve">
+  <data name="BackendErrorUnavailable" xml:space="preserve">
     <value>Bağlantı yöneticisine ulaşılamıyor.</value>
   </data>
-  <data name="ManagerBackendStartup" xml:space="preserve">
+  <data name="BackendErrorStartup" xml:space="preserve">
     <value>Bağlantı yöneticisi başlatılamadı</value>
   </data>
-  <data name="ManagerNotRunning" xml:space="preserve">
+  <data name="BackendErrorNotRunning" xml:space="preserve">
     <value>Bağlantı yöneticisi çalışmıyor</value>
   </data>
-  <data name="ManagerDisconnectedError" xml:space="preserve">
+  <data name="BackendErrorDisconnectedError" xml:space="preserve">
     <value>Bağlantı yöneticisiyle bağlantı kesildi</value>
   </data>
-  <data name="ManagerOperationFailed" xml:space="preserve">
+  <data name="BackendErrorOperationFailed" xml:space="preserve">
     <value>İşlem başarısız oldu</value>
   </data>
-  <data name="ManagerSettingsSave" xml:space="preserve">
+  <data name="BackendErrorSettingsSave" xml:space="preserve">
     <value>ayarlar güvenli şekilde kaydedilemedi</value>
   </data>
 </root>
