@@ -510,9 +510,6 @@ Trafik ve cihaz tanımlayıcıları hariç tutulmuştur.</value>
   <data name="PhoneSharingLead" xml:space="preserve">
     <value>Bu bilgisayar {0} üzerinden internete bağlı. Telefonunuzun veri paketi kullanılabilir.</value>
   </data>
-  <data name="SharingSpeed" xml:space="preserve">
-    <value>Bu bağlantıyı Android’in USB internet paylaşımı sağlıyor. USB Relay bağlantı hızını gösteremez.</value>
-  </data>
   <data name="WaitingLead" xml:space="preserve">
     <value>{0} telefonunda USB Relay’i açın, Bağlan’a dokunun ve VPN isteğine izin verin. Android bu izni yalnızca ilk seferde ister.</value>
   </data>
