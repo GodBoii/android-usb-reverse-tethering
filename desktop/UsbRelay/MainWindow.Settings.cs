@@ -34,7 +34,7 @@ public partial class MainWindow
     private void InitializeSettings()
     {
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        var tabs = new UniformGridWithButtons();
+        var tabs = new SettingsTabStrip();
         GeneralTab = new SelectionButton { Content = UiText.Get("General") };
         SecurityTab = new SelectionButton { Content = UiText.Get("SecurityAbout") };
         GeneralTab.Click += (_, _) => ShowSettingsTab(false);
@@ -123,11 +123,11 @@ public partial class MainWindow
 
     private DockPanel AdbEditor { get; set; } = null!;
 
-    private sealed class UniformGridWithButtons : Border
+    private sealed class SettingsTabStrip : Border
     {
         private readonly System.Windows.Controls.Primitives.UniformGrid buttons = new() { Columns = 2, MinWidth = 274 };
 
-        internal UniformGridWithButtons()
+        internal SettingsTabStrip()
         {
             Child = buttons;
             CornerRadius = new CornerRadius(8);

@@ -188,6 +188,17 @@ public partial class App
                     UiText.Get(name == "ready-new" ? "TrustAndConnect" : "ConnectSecurely"));
         }
         result["all_states_map_to_screen"] = mapped;
+        view.Apply(PreviewSnapshot("phone_sharing"));
+        var switching = PreviewSnapshot("switching");
+        switching.Devices[0].PhoneSharingMessage = "Internet verified through the phone's USB connection";
+        view.Apply(switching);
+        var switchingRow = (PhoneRow)view.PhoneList.Items[0];
+        var otherRow = (PhoneRow)view.PhoneList.Items[1];
+        bool rowShowsSwitching = switching.Serial == "" && view.CurrentScreen == "switching" &&
+            switchingRow.Status == UiText.Get("StateSwitching") && otherRow.Status == UiText.Get("NotPluggedIn");
+        view.Apply(PreviewSnapshot("connected"));
+        result["phone_row_tracks_switching_without_active_serial"] = rowShowsSwitching &&
+            switchingRow.Status == UiText.Get("StateConnected");
         result["connection_copy_does_not_repeat"] = uniqueCopy;
         view.Apply(PreviewSnapshot("adb_unavailable"));
         bool hidesRepeatedDetail = view.HeroMessage.Text == UiText.Get("AdbUnavailableGuidance") &&

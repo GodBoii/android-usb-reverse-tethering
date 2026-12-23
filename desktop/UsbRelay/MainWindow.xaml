@@ -10,17 +10,19 @@
             <ColumnDefinition Width="232"/>
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
-        <DockPanel Background="{DynamicResource Sidebar}">
-            <TextBlock DockPanel.Dock="Top" Text="{ui:String Key=Phones}" Foreground="{DynamicResource Muted}"
+        <Grid Background="{DynamicResource Sidebar}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="{ui:String Key=Phones}" Foreground="{DynamicResource Muted}"
                        FontWeight="Medium" Margin="20,25,20,8"/>
-            <StackPanel DockPanel.Dock="Bottom" Margin="8,0,8,8">
-                <ui:SelectionButton x:Name="SettingsNav" Style="{StaticResource SidebarNavigation}" Click="OpenSettings"/>
-                <ui:SelectionButton x:Name="HelpNav" Style="{StaticResource SidebarNavigation}" Click="Help"/>
-            </StackPanel>
-            <Grid>
+            <Grid Grid.Row="1">
                 <TextBlock x:Name="NoPhones" Text="{ui:String Key=NoPhones}" Foreground="{DynamicResource Muted}"
                            TextWrapping="Wrap" Width="150" HorizontalAlignment="Left" Margin="20,3"/>
                 <ListBox x:Name="PhoneList" Background="Transparent" BorderThickness="0" Margin="8,0"
+                         KeyboardNavigation.TabNavigation="Once"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="PhoneChanged"
                          AutomationProperties.Name="{ui:String Key=Phones}">
                     <ListBox.ItemContainerStyle>
@@ -93,7 +95,11 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </Grid>
-        </DockPanel>
+            <StackPanel Grid.Row="2" Margin="8,0,8,8">
+                <ui:SelectionButton x:Name="SettingsNav" Style="{StaticResource SidebarNavigation}" Click="OpenSettings"/>
+                <ui:SelectionButton x:Name="HelpNav" Style="{StaticResource SidebarNavigation}" Click="Help"/>
+            </StackPanel>
+        </Grid>
 
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid Margin="32,20,32,12">

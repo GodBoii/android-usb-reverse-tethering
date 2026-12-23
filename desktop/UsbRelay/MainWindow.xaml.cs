@@ -23,7 +23,8 @@ public partial class MainWindow : Window
     private readonly Queue<(double Down, double Up)> history = new();
     private Snapshot current = new();
     private bool restoringSelection;
-    private bool switchingRequested;
+    private string? switchRequestSerial;
+    private string? switchingSerial;
     private string page = "Connection";
     private string lastChartSerial = "";
     private string sessionSerial = "";
@@ -87,6 +88,14 @@ public partial class MainWindow : Window
 
     public void Apply(Snapshot snapshot)
     {
+        // Switching snapshots can omit the active serial while USB changes modes.
+        if (!snapshot.PhoneSwitching)
+            switchingSerial = null;
+        else if (snapshot.Serial != "")
+            switchingSerial = snapshot.Serial;
+        else
+            switchingSerial = switchRequestSerial ?? switchingSerial ??
+                (sessionSerial != "" ? sessionSerial : SelectedPhone?.Serial ?? snapshot.Devices.FirstOrDefault()?.Serial);
         if (snapshot.Serial != "")
             sessionSerial = snapshot.Serial;
         else if (snapshot.State is not ("security_error" or "approval_required" or "error" or "reconnecting" or "switching"))
@@ -128,7 +137,7 @@ public partial class MainWindow : Window
             var row = phones.FirstOrDefault(phone => phone.Serial == serial);
             bool newRow = row == null;
             row ??= new PhoneRow(serial);
-            row.Update(usb.GetValueOrDefault(serial), trusted.GetValueOrDefault(serial), snapshot, sessionSerial);
+            row.Update(usb.GetValueOrDefault(serial), trusted.GetValueOrDefault(serial), snapshot, sessionSerial, switchingSerial);
             if (newRow)
                 phones.Add(row);
         }
@@ -352,7 +361,7 @@ public partial class MainWindow : Window
         button.Content = new TextBlock { Text = name, MaxWidth = 136, TextTrimming = TextTrimming.CharacterEllipsis };
         AutomationProperties.SetName(button, name);
         AutomationProperties.SetHelpText(button, selected ? UiText.Get("CurrentSource") : UiText.Get("InternetSource"));
-        button.IsEnabled = canChange && !switchingRequested;
+        button.IsEnabled = canChange && switchRequestSerial == null;
         button.IsSelected = selected;
     }
 
@@ -396,10 +405,10 @@ public partial class MainWindow : Window
 
     private async void SwitchSharing(object sender, RoutedEventArgs e)
     {
-        if (SelectedPhone?.Device is not { } device || !CanSwitchSource || switchingRequested ||
+        if (SelectedPhone?.Device is not { } device || !CanSwitchSource || switchRequestSerial != null ||
             (sender == PcSource) != (device.PhoneSharingMessage != ""))
             return;
-        switchingRequested = true;
+        switchRequestSerial = device.Serial;
         RefreshConnection();
         try
         {
@@ -407,7 +416,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            switchingRequested = false;
+            switchRequestSerial = null;
             RefreshConnection();
         }
     }
@@ -541,18 +550,18 @@ internal sealed class PhoneRow(string serial) : INotifyPropertyChanged
 
     public string StatusTone { get; private set; } = "";
 
-    internal void Update(Device? device, Trusted? trust, Snapshot snapshot, string sessionSerial)
+    internal void Update(Device? device, Trusted? trust, Snapshot snapshot, string sessionSerial, string? switchingSerial)
     {
         Device = device;
         Trust = trust;
         string name = UiText.DisplayModel(device?.Model ?? trust?.Model ?? UiText.Get("DeviceDefaultModel"));
         string state = device?.State switch
         {
+            _ when Serial == switchingSerial => "StateSwitching",
             null => "NotPluggedIn",
             "unauthorized" => "DeviceUnauthorized",
             "offline" => "DeviceOffline",
             _ when device.PhoneSharingMessage != "" => "StatePhoneSharing",
-            _ when snapshot.Serial == Serial && snapshot.PhoneSwitching => "StateSwitching",
             _ when snapshot.Serial == Serial && snapshot.State == "connected" => "StateConnected",
             _ when snapshot.Serial == Serial && snapshot.State is "connecting" or "waiting_for_phone" => "StateConnecting",
             _ when snapshot.State == "security_error" && (sessionSerial == Serial ||
@@ -563,7 +572,7 @@ internal sealed class PhoneRow(string serial) : INotifyPropertyChanged
         string status = UiText.Get(state);
         string tone = state switch
         {
-            "StateConnected" or "StatePhoneSharing" or "StateConnecting" => "Accent",
+            "StateConnected" or "StatePhoneSharing" or "StateConnecting" or "StateSwitching" => "Accent",
             "DeviceUnauthorized" or "DeviceOffline" => "Warn",
             "StateSecurityError" => "Error",
             _ => "Muted"

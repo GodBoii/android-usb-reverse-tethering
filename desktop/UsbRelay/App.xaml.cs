@@ -330,8 +330,11 @@ public static class UiText
 
     // The manager sends fixed English texts; show the localized resource for a
     // known text and leave every other text (including errors built elsewhere) unchanged.
+    // Update the old selector label after lookup so the wire messages still match.
     public static string ManagerMessage(string? text) =>
-        text is null ? "" : ManagerKeysByEnglishText.TryGetValue(text, out var key) ? Resources.GetString(key) ?? text : text;
+        text is null ? "" : ManagerKeysByEnglishText.TryGetValue(text, out var key)
+            ? (Resources.GetString(key) ?? text).Replace("Use PC internet", Get("ThisPc"), StringComparison.Ordinal)
+            : text;
 
     // The manager's fallback model name is the neutral DeviceDefaultModel text.
     public static string DisplayModel(string model) =>

@@ -234,8 +234,6 @@ internal sealed class SetupWindow : Window
         };
     }
 
-
-
     private void BuildDebuggingStep()
     {
         AddLead("SetupDebugLead");

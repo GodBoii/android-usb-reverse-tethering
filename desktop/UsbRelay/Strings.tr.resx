@@ -51,12 +51,6 @@
   <data name="Disconnect" xml:space="preserve">
     <value>Bağlantıyı kes</value>
   </data>
-  <data name="UsePhoneInternet" xml:space="preserve">
-    <value>Telefonun internetini kullan</value>
-  </data>
-  <data name="UsePcInternet" xml:space="preserve">
-    <value>Bilgisayarın internetini kullan</value>
-  </data>
   <data name="DownloadLabel" xml:space="preserve">
     <value>İndirme</value>
   </data>
@@ -214,7 +208,7 @@ Trafik ve cihaz tanımlayıcıları hariç tutulmuştur.</value>
     <value>USB Relay hâlâ çalışıyor</value>
   </data>
   <data name="TrayBalloonBody" xml:space="preserve">
-    <value>Yeniden bağlanmak, tercihleri değiştirmek veya çıkmak için sistem tepsisi simgesini açın.</value>
+    <value>Yeniden bağlanmak, Ayarlar’ı açmak veya çıkmak için sistem tepsisi simgesini açın.</value>
   </data>
   <data name="TrayStateFormat" xml:space="preserve">
     <value>USB Relay, {0}</value>
@@ -295,7 +289,7 @@ Trafik ve cihaz tanımlayıcıları hariç tutulmuştur.</value>
     <value>USB bağlantısı kesildi; güvenilen telefon bekleniyor</value>
   </data>
   <data name="ManagerPhoneDidNotReturn" xml:space="preserve">
-    <value>Telefon yeniden bağlanmadı. USB ile yeniden bağlayıp Güvenli bağlan düğmesini seçin.</value>
+    <value>Telefon yeniden bağlanmadı. USB ile yeniden bağlayıp Bağlan düğmesini seçin.</value>
   </data>
   <data name="ManagerWaitingForTrustedPhone" xml:space="preserve">
     <value>Güvenilen bir USB telefonu bekleniyor</value>
@@ -346,7 +340,7 @@ Trafik ve cihaz tanımlayıcıları hariç tutulmuştur.</value>
     <value>Bu telefon USB paylaşımını başlatamadı</value>
   </data>
   <data name="ManagerReconnectOrTurnOffTethering" xml:space="preserve">
-    <value>Telefonu yeniden bağlayın veya Android'de USB bağlantı paylaşımını kapatın, sonra Bilgisayarın internetini kullan düğmesini seçin.</value>
+    <value>Telefonu yeniden bağlayın veya Android’de USB internet paylaşımını kapatın, ardından Bu bilgisayar’ı seçin.</value>
   </data>
   <data name="ManagerPhoneInternetWorksPrefersOther" xml:space="preserve">
     <value>Telefonun interneti USB üzerinden çalışıyor. Windows hâlâ başka bir bağlantıyı tercih ediyor. Telefonu kullanmak için Windows'ta o bağlantıyı kesin.</value>
@@ -361,13 +355,13 @@ Trafik ve cihaz tanımlayıcıları hariç tutulmuştur.</value>
     <value>Telefonun önceki USB modu geri yükleniyor</value>
   </data>
   <data name="ManagerReconnectPhoneTryPcInternet" xml:space="preserve">
-    <value>Bu telefonu USB üzerinden yeniden bağlayın, sonra Bilgisayarın internetini kullan düğmesini yeniden seçin.</value>
+    <value>Bu telefonu USB üzerinden yeniden bağlayın, ardından Bu bilgisayar’ı yeniden seçin.</value>
   </data>
   <data name="ManagerConnectingPhoneToComputer" xml:space="preserve">
     <value>Telefon bu bilgisayara bağlanıyor</value>
   </data>
   <data name="ManagerUsbModeRestoredNotSaved" xml:space="preserve">
-    <value>USB modu geri yüklendi ancak değişiklik kaydedilemedi. Bilgisayarın internetini kullan düğmesini yeniden seçin.</value>
+    <value>USB modu geri yüklendi ancak değişiklik kaydedilemedi. Bu bilgisayar’ı yeniden seçin.</value>
   </data>
   <data name="ManagerPhoneSharingOverUsb" xml:space="preserve">
     <value>Bu telefon bağlantısını USB üzerinden paylaşıyor</value>

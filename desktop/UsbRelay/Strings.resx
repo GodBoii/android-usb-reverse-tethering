@@ -51,12 +51,6 @@
   <data name="Disconnect" xml:space="preserve">
     <value>Disconnect</value>
   </data>
-  <data name="UsePhoneInternet" xml:space="preserve">
-    <value>Use phone internet</value>
-  </data>
-  <data name="UsePcInternet" xml:space="preserve">
-    <value>Use PC internet</value>
-  </data>
   <data name="DownloadLabel" xml:space="preserve">
     <value>Download</value>
   </data>
@@ -217,7 +211,7 @@ Traffic and device identifiers omitted.</value>
     <value>USB Relay is still running</value>
   </data>
   <data name="TrayBalloonBody" xml:space="preserve">
-    <value>Open the tray icon to reconnect, change preferences or exit.</value>
+    <value>Open the tray icon to reconnect, open Settings or exit.</value>
   </data>
   <data name="TrayStateFormat" xml:space="preserve">
     <value>USB Relay, {0}</value>
