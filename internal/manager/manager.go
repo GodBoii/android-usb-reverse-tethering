@@ -15,16 +15,18 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 // Backend is the tested seam between device policy and ADB side effects.
 type Backend interface {
 	List(context.Context) ([]adb.Device, error)
-	Prepare(context.Context, adb.Device, adb.Provision, bool) (func(), error)
+	Prepare(context.Context, adb.Device, adb.Provision, bool) (*adb.Lease, error)
 	USBState(context.Context, string) (string, error)
 	SetUSBFunction(context.Context, string, string) error
 	TetherInternet(context.Context, string) (online, otherRoute bool)
@@ -96,6 +98,23 @@ type session struct {
 
 const phoneStartupTimeout = 30 * time.Second
 
+// maxPendingPeers bounds the connections that authenticate at the same time.
+const maxPendingPeers = 16
+
+// pendingPeer is an accepted connection that records whether it has sent data.
+type pendingPeer struct {
+	net.Conn
+	spoke atomic.Bool
+}
+
+func (p *pendingPeer) Read(data []byte) (int, error) {
+	n, err := p.Conn.Read(data)
+	if n > 0 && !p.spoke.Load() {
+		p.spoke.Store(true)
+	}
+	return n, err
+}
+
 var errPhoneStartupTimeout = errors.New(msgPhoneStartupTimeout)
 
 type Manager struct {
@@ -106,6 +125,7 @@ type Manager struct {
 	save               func(Config) error
 	ctx                context.Context
 	devices            []adb.Device
+	devicesListed      bool // Distinguishes no phones from no successful poll yet.
 	active             *session
 	state, message     string
 	suppressed         map[string]bool
@@ -188,6 +208,7 @@ func (m *Manager) poll(ctx context.Context) {
 		}
 	}
 	m.devices = devices
+	m.devicesListed = true
 	if len(devices) > 0 && m.message == msgConnectPhoneToBegin {
 		m.message = msgSelectUSBPhoneToConnect
 	}
@@ -345,22 +366,22 @@ func (m *Manager) runSession(ctx context.Context, s *session, expected string, r
 	if err != nil {
 		return errors.New(msgCouldNotOpenLocalEndpoint)
 	}
+	// Keep the port bound for as long as the phone's mapping may lead to it, so
+	// that no other PC program can take it over. This runs after lease.Close.
 	defer listener.Close()
-	stop := context.AfterFunc(ctx, func() { listener.Close() })
-	defer stop()
 	nonce := make([]byte, 32)
 	if _, err = rand.Read(nonce); err != nil {
 		return errors.New(msgCouldNotGenerateSecureSession)
 	}
 	provision := adb.Provision{MTU: relay.MTU, Port: listener.Addr().(*net.TCPAddr).Port, Pin: m.host.Pin, Nonce: hex.EncodeToString(nonce), DNS: settings.DNS, Background: automatic, AttachID: m.bootID + ":" + s.device.Transport}
-	cleanup, err := m.backend.Prepare(ctx, s.device, provision, automatic)
+	lease, err := m.backend.Prepare(ctx, s.device, provision, automatic)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
+	defer lease.Close()
 	startup, cancelStartup := context.WithTimeout(ctx, startupTimeout)
 	defer cancelStartup()
-	stopWaiting := context.AfterFunc(startup, func() { listener.Close() })
+	stopWaiting := context.AfterFunc(startup, func() { listener.(*net.TCPListener).SetDeadline(time.Now()) })
 	defer stopWaiting()
 	m.mu.Lock()
 	if m.active == s && ctx.Err() == nil {
@@ -372,53 +393,93 @@ func (m *Manager) runSession(ctx context.Context, s *session, expected string, r
 	// later (VPN, WSL, Docker) stay unreachable from the phone.
 	hosts := relay.NewHostAddressCache(ctx, time.Second)
 	policy := relay.Policy{AllowLAN: settings.AllowLAN, IsHostAddress: hosts.Contains, DiagnosticPorts: m.diagnosticPorts}
+	// Any phone app can reach the listener, so peers authenticate concurrently
+	// and a stalled one cannot hold up the phone. m.mu guards pending, winner
+	// and result while peers run.
+	var (
+		peers   sync.WaitGroup
+		pending []*pendingPeer // Unauthenticated peers, oldest first.
+		winner  *pendingPeer
+		result  error
+	)
 	for {
-		conn, err := listener.Accept()
-		if err != nil {
-			if startup.Err() == context.DeadlineExceeded {
-				return errPhoneStartupTimeout
+		var conn net.Conn
+		conn, err = listener.Accept()
+		m.mu.Lock()
+		if err != nil || startup.Err() != nil {
+			if conn != nil {
+				conn.Close()
 			}
-			return err
+			for _, peer := range pending {
+				if peer != winner {
+					peer.Close()
+				}
+			}
+			pending = nil
+			authenticated := winner != nil
+			m.mu.Unlock()
+			// The tunnel is already running and does not need the mapping any more.
+			if authenticated && lease.ReleaseMapping() {
+				listener.Close()
+			}
+			break
 		}
-		stopPeerTimeout := context.AfterFunc(startup, func() { conn.Close() })
-		attemptCompleted := false
-		err = securetunnel.Serve(ctx, conn, m.host, expected, nonce, &s.metrics, policy, func(pin string) error {
+		if len(pending) == maxPendingPeers {
+			// The phone speaks first, so drop the oldest silent peer if there is one.
+			oldest := max(0, slices.IndexFunc(pending, func(peer *pendingPeer) bool { return !peer.spoke.Load() }))
+			pending[oldest].Close()
+			pending = slices.Delete(pending, oldest, oldest+1)
+		}
+		peer := &pendingPeer{Conn: conn}
+		pending = append(pending, peer)
+		m.mu.Unlock()
+		peers.Go(func() {
+			err := securetunnel.Serve(ctx, peer, m.host, expected, nonce, &s.metrics, policy, func(pin string) error {
+				m.mu.Lock()
+				defer m.mu.Unlock()
+				// A winner ends startup under this lock, so no second peer gets past here.
+				if startup.Err() != nil || m.active != s || !slices.Contains(pending, peer) {
+					return context.Canceled
+				}
+				winner = peer
+				cancelStartup() // Stop accepting; the loop closes the other peers.
+				if expected == "" && remember {
+					copyConfig := m.config
+					copyConfig.Trusted = append(append([]Trusted{}, m.config.Trusted...), Trusted{Serial: s.device.Serial, Model: s.device.Model, Pin: pin, PairedAt: time.Now().UTC()})
+					if err := m.save(copyConfig); err != nil {
+						return errors.New(msgCouldNotSavePairingSecurely)
+					}
+					m.config = copyConfig
+				}
+				s.connected = true
+				s.started = time.Now()
+				m.attempts[s.device.Serial] = 0
+				m.state = "connected"
+				m.message = msgPhoneUsingPCInternet
+				return nil
+			})
 			m.mu.Lock()
 			defer m.mu.Unlock()
-			if !stopPeerTimeout() || startup.Err() != nil || m.active != s {
-				return context.Canceled
+			pending = slices.DeleteFunc(pending, func(other *pendingPeer) bool { return other == peer })
+			if peer == winner {
+				result = err
+			} else if errors.Is(err, securetunnel.ErrIdentityChanged) && startup.Err() == nil {
+				result = err
+				cancelStartup()
 			}
-			attemptCompleted = true
-			cancelStartup() // Close the listener without closing the authenticated peer.
-			if expected == "" && remember {
-				copyConfig := m.config
-				copyConfig.Trusted = append(append([]Trusted{}, m.config.Trusted...), Trusted{Serial: s.device.Serial, Model: s.device.Model, Pin: pin, PairedAt: time.Now().UTC()})
-				if err := m.save(copyConfig); err != nil {
-					return errors.New(msgCouldNotSavePairingSecurely)
-				}
-				m.config = copyConfig
-			}
-			s.connected = true
-			s.started = time.Now()
-			m.attempts[s.device.Serial] = 0
-			m.state = "connected"
-			m.message = msgPhoneUsingPCInternet
-			return nil
 		})
-		stopPeerTimeout()
-		if attemptCompleted {
-			return err
-		}
-		if startup.Err() == context.DeadlineExceeded {
-			return errPhoneStartupTimeout
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if errors.Is(err, securetunnel.ErrIdentityChanged) {
-			return err
-		}
 	}
+	peers.Wait()
+	if winner != nil || result != nil {
+		return result
+	}
+	if startup.Err() == context.DeadlineExceeded {
+		return errPhoneStartupTimeout
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
 }
 func (m *Manager) Disconnect() {
 	m.mu.Lock()
@@ -437,10 +498,22 @@ func (m *Manager) Disconnect() {
 func (m *Manager) Forget(serial string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.phoneSwitching || m.isSharing(serial) {
-		return errors.New("exit phone sharing mode before forgetting the phone")
+	if m.phoneSwitching {
+		return errors.New("wait for the USB mode to finish switching")
+	}
+	if m.isSharing(serial) {
+		if !m.devicesListed {
+			return errors.New("wait for ADB to list connected phones before forgetting this phone")
+		}
+		// Any attached state counts: an offline or unauthorized phone can still be
+		// in tethering mode. Unplugging it resets the mode.
+		if slices.ContainsFunc(m.devices, func(d adb.Device) bool { return d.Serial == serial }) {
+			return errors.New("choose Use PC internet or unplug the phone before forgetting it")
+		}
 	}
 	next := m.config
+	next.PhoneShares = maps.Clone(m.config.PhoneShares)
+	delete(next.PhoneShares, serial)
 	next.Trusted = nil
 	for _, t := range m.config.Trusted {
 		if t.Serial != serial {
@@ -451,6 +524,7 @@ func (m *Manager) Forget(serial string) error {
 		return errors.New("could not update the protected pairing store")
 	}
 	m.config = next
+	delete(m.sharingMessages, serial)
 	if m.resumeSerial == serial {
 		m.resumeSerial = ""
 	}

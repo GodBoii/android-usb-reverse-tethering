@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-## 0.5.0-alpha.5
+- Group terminal help options by the commands that use them, including the development state directory.
+- Forget a disconnected phone that was left in phone sharing mode. It no longer resumes sharing or connects automatically when it returns.
+- On Windows, prevent two sign-in sessions of the same user, for example over Remote Desktop, from running USB Relay on the same saved pairings. A second copy could keep trusting a forgotten phone and restore its pairing.
+- Block all phone traffic until the PC's own addresses are known. If the first address lookup of a session failed, the phone could briefly reach services on the PC. The lookup is retried about once a second.
+- Keep new connections and DNS lookups working when one phone app opens many connections or contacts unresponsive hosts. At the 256-flow limit, the relay now closes the flow that has been idle longest instead of refusing the new one.
+- Pair and reconnect even when other connections occupy the tunnel port without identifying themselves. Up to 16 connections now authenticate at the same time, and the first verified phone closes the rest.
+- On Android, speed up downloads that use few connections while the phone has no Wi-Fi or mobile network. Android then gives apps small receive buffers, which limited each connection to a fraction of the USB speed.
+- Remove the ADB port mapping as soon as the phone is verified, so other phone apps cannot use it to reach the PC during a session. Failed removals are retried, and an interrupted connection attempt no longer leaves its mapping behind.
+
+## 0.5.0-alpha.6
 
 - On Android, decrypt the tunnel and write VPN packets on separate threads. Phone downloads no longer stall on one thread waiting for a CPU core, which raises sustained download speed on fast USB links.
 

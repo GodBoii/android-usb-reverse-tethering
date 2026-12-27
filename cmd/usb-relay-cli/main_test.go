@@ -18,6 +18,71 @@ import (
 	"github.com/enesoglu/android-usb-reverse-tethering/internal/private"
 )
 
+func TestHelpGroupsFlagsByAction(t *testing.T) {
+	var diagnostic bytes.Buffer
+	if err := run(context.Background(), []string{"-h"}, io.Discard, &diagnostic); err != nil {
+		t.Fatal(err)
+	}
+	help := diagnostic.String()
+	groups := []struct {
+		heading string
+		flags   []string
+	}{
+		{"Devices and connect:", []string{"-adb"}},
+		{"Connect and forget:", []string{"-data", "-dev"}},
+		{"Connect only:", []string{"-apk", "-sha256", "-remember"}},
+	}
+	for i, group := range groups {
+		_, rest, found := strings.Cut(help, group.heading)
+		if !found {
+			t.Fatalf("missing heading %q in help:\n%s", group.heading, help)
+		}
+		if i+1 < len(groups) {
+			rest, _, found = strings.Cut(rest, groups[i+1].heading)
+			if !found {
+				t.Fatalf("missing or misordered group %q", groups[i+1].heading)
+			}
+		}
+		for _, other := range groups {
+			for _, name := range other.flags {
+				want := other.heading == group.heading
+				if got := strings.Contains(rest, "  "+name); got != want {
+					t.Errorf("group %q contains %s: %v, want %v", group.heading, name, got, want)
+				}
+			}
+		}
+	}
+	if !strings.Contains(help, "default development state directory") {
+		t.Error("help does not explain development state directory")
+	}
+}
+
+func TestRunUsageErrors(t *testing.T) {
+	tests := []struct {
+		name      string
+		args      []string
+		wantError string
+		wantUsage bool
+	}{
+		{"unknown action", []string{"unknown", "synthetic-serial"}, "choose devices, connect SERIAL, or forget SERIAL", true},
+		{"missing serial", []string{"connect"}, "choose devices, connect SERIAL, or forget SERIAL", true},
+		{"missing apk", []string{"-sha256", strings.Repeat("a", 64), "connect", "synthetic-serial"}, "connect requires -apk and -sha256 for the signed companion", false},
+		{"missing sha256", []string{"-apk", "synthetic.apk", "connect", "synthetic-serial"}, "connect requires -apk and -sha256 for the signed companion", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var diagnostic bytes.Buffer
+			err := run(t.Context(), tc.args, io.Discard, &diagnostic)
+			if err == nil || err.Error() != tc.wantError {
+				t.Fatalf("run() error = %v, want %q", err, tc.wantError)
+			}
+			if tc.wantUsage && !strings.Contains(diagnostic.String(), "Usage: usb-relay-cli [options] devices | connect SERIAL | forget SERIAL") {
+				t.Errorf("missing usage in diagnostic output: %q", diagnostic.String())
+			}
+		})
+	}
+}
+
 func TestCompanionChecksum(t *testing.T) {
 	dir := t.TempDir()
 	apk := filepath.Join(dir, "original.apk")

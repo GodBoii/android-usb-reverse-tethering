@@ -10,6 +10,7 @@ import (
 	"github.com/enesoglu/android-usb-reverse-tethering/internal/adb"
 	"github.com/enesoglu/android-usb-reverse-tethering/internal/identity"
 	"io"
+	"maps"
 	"net"
 	"slices"
 	"strconv"
@@ -31,6 +32,10 @@ type fakeADB struct {
 	usbChanged     chan struct{}
 	applyUSB       <-chan struct{}
 	lastCleaned    int
+	beforePhone    func(adb.Provision) // Runs before the phone dials.
+	prepared       func(adb.Provision)
+	release        func() bool // Replaces the early mapping removal.
+	closing        func()      // Runs when the session closes the lease.
 }
 
 func (f *fakeADB) List(context.Context) ([]adb.Device, error) {
@@ -68,28 +73,37 @@ func (f *fakeADB) SetUSBFunction(ctx context.Context, serial, function string) e
 	return errors.New("synthetic transport disconnected during USB switch")
 }
 func (f *fakeADB) TetherInternet(context.Context, string) (bool, bool) { return true, false }
-func (f *fakeADB) Prepare(ctx context.Context, d adb.Device, p adb.Provision, automatic bool) (func(), error) {
+func (f *fakeADB) Prepare(ctx context.Context, d adb.Device, p adb.Provision, automatic bool) (*adb.Lease, error) {
 	f.mu.Lock()
 	f.calls++
-	phone, skipPhone, prepareErr := f.phone, f.skipPhone, f.prepareErr
+	phone, skipPhone, prepareErr, beforePhone := f.phone, f.skipPhone, f.prepareErr, f.beforePhone
 	f.mu.Unlock()
 	if prepareErr != nil {
 		return nil, prepareErr
 	}
-	cleanup := func() { f.mu.Lock(); f.cleaned++; f.mu.Unlock() }
+	lease := &adb.Lease{
+		ReleaseMapping: func() bool { return f.release == nil || f.release() },
+		Close: func() {
+			f.mu.Lock()
+			f.cleaned++
+			closing := f.closing
+			f.mu.Unlock()
+			if closing != nil {
+				closing()
+			}
+		},
+	}
+	if f.prepared != nil {
+		f.prepared(p)
+	}
 	if skipPhone {
-		return cleanup, nil
+		return lease, nil
 	}
 	go func() {
-		config := &tls.Config{MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13, Certificates: []tls.Certificate{phone.Certificate}, NextProtos: []string{"usb-relay/2"}, InsecureSkipVerify: true}
-		config.VerifyPeerCertificate = func(raw [][]byte, _ [][]*x509.Certificate) error {
-			cert, err := x509.ParseCertificate(raw[0])
-			if err != nil || identity.Fingerprint(cert) != p.Pin {
-				return errors.New("wrong host pin")
-			}
-			return nil
+		if beforePhone != nil {
+			beforePhone(p)
 		}
-		conn, err := tls.DialWithDialer(&net.Dialer{Timeout: time.Second}, "tcp", "127.0.0.1:"+strconv.Itoa(p.Port), config)
+		conn, err := dialPhone(p, phone)
 		if err != nil {
 			return
 		}
@@ -109,7 +123,23 @@ func (f *fakeADB) Prepare(ctx context.Context, d adb.Device, p adb.Provision, au
 		f.mu.Unlock()
 		<-ctx.Done()
 	}()
-	return cleanup, nil
+	return lease, nil
+}
+
+// phoneTLS is the TLS configuration of a phone provisioned with p.
+func phoneTLS(p adb.Provision, phone identity.Identity) *tls.Config {
+	config := &tls.Config{MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13, Certificates: []tls.Certificate{phone.Certificate}, NextProtos: []string{"usb-relay/2"}, InsecureSkipVerify: true}
+	config.VerifyPeerCertificate = func(raw [][]byte, _ [][]*x509.Certificate) error {
+		cert, err := x509.ParseCertificate(raw[0])
+		if err != nil || identity.Fingerprint(cert) != p.Pin {
+			return errors.New("wrong host pin")
+		}
+		return nil
+	}
+	return config
+}
+func dialPhone(p adb.Provision, phone identity.Identity) (*tls.Conn, error) {
+	return tls.DialWithDialer(&net.Dialer{Timeout: 4 * time.Second}, "tcp", "127.0.0.1:"+strconv.Itoa(p.Port), phoneTLS(p, phone))
 }
 func (f *fakeADB) set(devices ...adb.Device) { f.mu.Lock(); f.devices = devices; f.mu.Unlock() }
 func (f *fakeADB) count() int                { f.mu.Lock(); defer f.mu.Unlock(); return f.calls }
@@ -573,4 +603,77 @@ func TestSnapshotListsActivePhoneFirst(t *testing.T) {
 	m.Disconnect()
 	waitFor(t, func() bool { return m.Snapshot().Serial == "" })
 	check([]string{"a-phone", "b-phone", "synthetic-phone"}, []string{"z-paired", "c-paired", "synthetic-phone"})
+}
+
+func TestForgetAbsentSharingPhoneStaysForgottenAfterReattach(t *testing.T) {
+	m, f, ctx := fixture(t, true)
+	m.config.Trusted = append(m.config.Trusted, Trusted{Serial: "other-phone", Pin: "other-pin"})
+	m.config.PhoneShares = map[string]string{"synthetic-phone": "mtp", "other-phone": "ptp"}
+	f.usbState = "rndis,adb"
+	m.poll(ctx)
+	f.set()
+	m.poll(ctx)
+	var saves []Config
+	m.save = func(config Config) error { saves = append(saves, config); return nil }
+
+	if err := m.Forget("synthetic-phone"); err != nil {
+		t.Fatalf("could not forget a disconnected sharing phone: %v", err)
+	}
+	if len(saves) != 1 {
+		t.Fatalf("pairing and sharing mode took %d saves", len(saves))
+	}
+	for _, config := range []Config{saves[0], m.config} {
+		if len(config.Trusted) != 1 || config.Trusted[0].Serial != "other-phone" || !maps.Equal(config.PhoneShares, map[string]string{"other-phone": "ptp"}) {
+			t.Fatalf("unexpected records after forgetting: %+v %v", config.Trusted, config.PhoneShares)
+		}
+	}
+
+	// Unplugging resets the USB mode, which made a remembered phone resume sharing.
+	for transport, state := range map[string]string{"2": "adb", "3": "rndis,adb"} {
+		f.mu.Lock()
+		f.usbState = state
+		f.mu.Unlock()
+		f.set(adb.Device{Serial: "synthetic-phone", State: "device", Transport: transport})
+		m.poll(ctx)
+		m.poll(ctx)
+		snapshot := m.Snapshot()
+		if f.count() != 0 || snapshot.PhoneSwitching || showsPhoneSharing(snapshot, "synthetic-phone") || len(saves) != 1 {
+			t.Fatalf("forgotten phone resumed after returning in %q mode", state)
+		}
+	}
+}
+
+func TestForgetRefusesSharingPhoneThatMayBeAttached(t *testing.T) {
+	for _, state := range []string{"device", "unauthorized", "offline", "not listed yet"} {
+		t.Run(state, func(t *testing.T) {
+			m, f, ctx := fixture(t, true)
+			m.config.PhoneShares = map[string]string{"synthetic-phone": "mtp"}
+			f.usbState = "rndis,adb"
+			if state != "not listed yet" {
+				f.set(adb.Device{Serial: "synthetic-phone", State: state, Transport: "1"})
+				m.poll(ctx)
+			}
+			if m.Forget("synthetic-phone") == nil {
+				t.Fatal("forgot a phone that may still be in USB tethering mode")
+			}
+			if m.trust("synthetic-phone").Pin == "" || !m.isSharing("synthetic-phone") {
+				t.Fatal("refused request changed the saved records")
+			}
+		})
+	}
+}
+
+func TestFailedForgetKeepsSharingPhoneRecords(t *testing.T) {
+	m, f, ctx := fixture(t, true)
+	m.config.PhoneShares = map[string]string{"synthetic-phone": "mtp"}
+	f.set()
+	m.poll(ctx)
+	attempted := false
+	m.save = func(Config) error { attempted = true; return errors.New("synthetic write failure") }
+	if m.Forget("synthetic-phone") == nil || !attempted {
+		t.Fatal("save failure was not reported")
+	}
+	if m.trust("synthetic-phone").Pin == "" || m.config.PhoneShares["synthetic-phone"] != "mtp" {
+		t.Fatal("failed write changed the saved records")
+	}
 }
