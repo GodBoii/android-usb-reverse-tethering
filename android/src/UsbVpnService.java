@@ -37,9 +37,7 @@ public final class UsbVpnService extends VpnService {
         @Override public void run() {
             Session session = current;
             if (session != null) {
-                String text = getString(R.string.notification_traffic_format, session.up.get(), session.down.get(), session.drops.get());
                 getSharedPreferences("status",MODE_PRIVATE).edit().putLong("tun_drops",session.drops.get()).putLong("up_packets",session.up.get()).putLong("down_packets",session.down.get()).apply();
-                ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTICE, notification(text));
                 handler.postDelayed(this, 2000);
             }
         }
@@ -70,7 +68,7 @@ public final class UsbVpnService extends VpnService {
         if(current!=null)current.close();
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         manager.createNotificationChannel(new NotificationChannel("usb", getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_LOW));
-        startForeground(NOTICE, notification(getString(R.string.notification_connecting)));
+        startForeground(NOTICE, notification(false));
         getSharedPreferences("status", MODE_PRIVATE).edit().putString("state", "connecting").remove("last_error").apply();
         Session session = new Session(config);
         current = session;
@@ -92,12 +90,22 @@ public final class UsbVpnService extends VpnService {
         stopForeground(STOP_FOREGROUND_REMOVE);
     }
 
-    private Notification notification(String text) {
+    private Notification notification(boolean connected) {
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent content = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Intent stop = new Intent(this, UsbVpnService.class).setAction("stop");
         PendingIntent action = PendingIntent.getService(this, 0, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(this, "usb").setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
-            .setContentText(text).setSmallIcon(android.R.drawable.stat_sys_upload_done)
-            .setOngoing(true).addAction(new Notification.Action.Builder(null, getString(R.string.notification_disconnect), action).build()).build();
+        int title = connected ? R.string.notification_connected_title : R.string.notification_connecting_title;
+        int text = connected ? R.string.notification_connected_text : R.string.notification_connecting_text;
+        return new Notification.Builder(this, "usb")
+            .setContentTitle(getString(title))
+            .setContentText(getString(text))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(getColor(R.color.accent))
+            .setContentIntent(content)
+            .setOngoing(true)
+            .addAction(new Notification.Action.Builder(null, getString(R.string.notification_disconnect), action).build())
+            .build();
     }
 
     private void runSession(Session session, int startId) {
@@ -153,6 +161,7 @@ public final class UsbVpnService extends VpnService {
             handler.post(() -> {
                 if (current == session && !session.closed) {
                     getSharedPreferences("status", MODE_PRIVATE).edit().putString("state", "connected").putString("phase", "transfer").apply();
+                    ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTICE, notification(true));
                 }
             });
             // Decrypting and TUN injection run on separate threads. On one thread they share a

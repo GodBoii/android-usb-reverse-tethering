@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.UsbRelay" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:fontFamily">@font/hanken_grotesk</item>
+        <item name="android:buttonStyle">@style/Widget.UsbRelay.Button</item>
+        <item name="android:borderlessButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+        <item name="android:buttonBarButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.UsbRelay.AlertDialog</item>
+    </style>
+
+    <style name="ThemeOverlay.UsbRelay.AlertDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:fontFamily">@font/hanken_grotesk</item>
+        <item name="android:buttonStyle">@style/Widget.UsbRelay.Button</item>
+        <item name="android:borderlessButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+        <item name="android:buttonBarButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+    </style>
+</resources>

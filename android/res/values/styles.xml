@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.UsbRelay" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:fontFamily">@font/hanken_grotesk</item>
+        <item name="android:buttonStyle">@style/Widget.UsbRelay.Button</item>
+        <item name="android:borderlessButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+        <item name="android:buttonBarButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.UsbRelay.AlertDialog</item>
+    </style>
+
+    <style name="Widget.UsbRelay.Button" parent="@android:style/Widget.Material.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/hanken_grotesk_semibold</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="Widget.UsbRelay.Button.Borderless" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/hanken_grotesk_semibold</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/accent</item>
+    </style>
+
+    <style name="ThemeOverlay.UsbRelay.AlertDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:fontFamily">@font/hanken_grotesk</item>
+        <item name="android:buttonStyle">@style/Widget.UsbRelay.Button</item>
+        <item name="android:borderlessButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+        <item name="android:buttonBarButtonStyle">@style/Widget.UsbRelay.Button.Borderless</item>
+    </style>
+</resources>
