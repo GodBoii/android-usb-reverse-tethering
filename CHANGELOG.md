@@ -8,6 +8,7 @@
 - Both apps follow the system’s light and dark themes. Windows has a new app icon, and Android has a new launcher icon.
 - Windows settings save as you change them.
 - Screen readers announce labeled phones and controls, connection status, and the selected internet source in Windows.
+- On Linux and macOS, `usb-relay-cli connect SERIAL` finds the companion APK and checksum next to the executable in an extracted release. Explicit overrides and development APKs still require both flags.
 - Group terminal help options by the commands that use them, including the development state directory.
 - Forget a disconnected phone that was left in phone sharing mode. It no longer resumes sharing or connects automatically when it returns.
 - On Windows, prevent two sign-in sessions of the same user, for example over Remote Desktop, from running USB Relay on the same saved pairings. A second copy could keep trusting a forgotten phone and restore its pairing.
