@@ -23,6 +23,8 @@ cd usb-relay
 
 The package contains `usb-relay-cli`, the signed Android APK, and an internal checksum file. Go is only required to build from source. The macOS executable is not Apple-notarized. If macOS blocks it, check the downloaded archive against the official release checksum and follow [Apple's guidance](https://support.apple.com/en-us/102445).
 
+On the unreleased branch, `./usb-relay-cli -version` shows the CLI version without starting ADB or connecting a phone. Packaged builds show the release version. A plain `go build` shows `development`.
+
 ## Connect
 
 1. Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and put `adb` on `PATH`. On Linux, install the distribution's native ADB package if needed and set up its USB permissions. [Android USB setup guide](https://developer.android.com/studio/run/device.html#set-up).

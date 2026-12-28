@@ -28,6 +28,7 @@ func TestHelpGroupsFlagsByAction(t *testing.T) {
 		heading string
 		flags   []string
 	}{
+		{"General:", []string{"-version"}},
 		{"Devices and connect:", []string{"-adb"}},
 		{"Connect and forget:", []string{"-data", "-dev"}},
 		{"Connect only:", []string{"-apk", "-sha256", "-remember", "-ipv6"}},
@@ -54,6 +55,16 @@ func TestHelpGroupsFlagsByAction(t *testing.T) {
 	}
 	if !strings.Contains(help, "default development state directory") {
 		t.Error("help does not explain development state directory")
+	}
+}
+
+func TestVersion(t *testing.T) {
+	var output, diagnostic bytes.Buffer
+	if err := run(context.Background(), []string{"-version"}, &output, &diagnostic); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := output.String(), "usb-relay-cli development\n"; got != want || diagnostic.Len() != 0 {
+		t.Fatalf("stdout = %q, want %q, stderr = %q", got, want, diagnostic.String())
 	}
 }
 
