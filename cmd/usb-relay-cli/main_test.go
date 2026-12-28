@@ -66,6 +66,8 @@ func TestRunUsageErrors(t *testing.T) {
 	}{
 		{"unknown action", []string{"unknown", "synthetic-serial"}, "choose devices, connect SERIAL, or forget SERIAL", true},
 		{"missing serial", []string{"connect"}, "choose devices, connect SERIAL, or forget SERIAL", true},
+		{"development requires an explicit companion", []string{"-dev", "connect", "synthetic-serial"}, "connect requires -apk and -sha256 for the signed companion", false},
+		{"empty override", []string{"-apk", "", "connect", "synthetic-serial"}, "connect requires -apk and -sha256 for the signed companion", false},
 		{"missing apk", []string{"-sha256", strings.Repeat("a", 64), "connect", "synthetic-serial"}, "connect requires -apk and -sha256 for the signed companion", false},
 		{"missing sha256", []string{"-apk", "synthetic.apk", "connect", "synthetic-serial"}, "connect requires -apk and -sha256 for the signed companion", false},
 	}
@@ -78,6 +80,51 @@ func TestRunUsageErrors(t *testing.T) {
 			}
 			if tc.wantUsage && !strings.Contains(diagnostic.String(), "Usage: usb-relay-cli [options] devices | connect SERIAL | forget SERIAL") {
 				t.Errorf("missing usage in diagnostic output: %q", diagnostic.String())
+			}
+		})
+	}
+}
+
+func TestBundledCompanion(t *testing.T) {
+	payload := []byte("synthetic companion")
+	const apkName = "usb-transfer-lab.apk"
+	sha := fmt.Sprintf("%x", sha256.Sum256(payload))
+	wrong := strings.Repeat("0", 64)
+	for _, tc := range []struct {
+		name, sums string
+		noAPK      bool
+		wantError  string
+	}{
+		{"text mode", wrong + "  usb-relay-cli\n" + sha + "  " + apkName + "\n", false, ""},
+		{"binary mode", sha + " *" + apkName + "\r\n", false, ""},
+		{"missing APK", sha + "  " + apkName, true, apkName},
+		{"missing manifest", "", false, "SHA256SUMS.txt"},
+		{"no exact entry", sha + "  other/" + apkName, false, "no " + apkName + " entry"},
+		{"duplicate entry", sha + "  " + apkName + "\n" + wrong + "  " + apkName, false, "multiple " + apkName + " entries"},
+		{"wrong hash", wrong + "  " + apkName, false, "failed size or SHA-256 verification"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if !tc.noAPK {
+				if err := os.WriteFile(filepath.Join(dir, apkName), payload, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.sums != "" {
+				if err := os.WriteFile(filepath.Join(dir, "SHA256SUMS.txt"), []byte(tc.sums), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			path, checksum, err := bundledCompanion(dir)
+			if err == nil {
+				_, err = stageCompanion(t.TempDir(), path, checksum)
+			}
+			if tc.wantError == "" {
+				if err != nil || checksum != sha || path != filepath.Join(dir, apkName) {
+					t.Fatalf("bundled companion = %q, %q, %v", path, checksum, err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("error = %v, want %q", err, tc.wantError)
 			}
 		})
 	}
