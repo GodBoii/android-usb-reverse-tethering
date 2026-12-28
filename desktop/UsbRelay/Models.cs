@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 namespace UsbRelayDesktop;
 
 public sealed class Settings
@@ -18,6 +17,8 @@ public sealed class Settings
         get; set;
     }
     public string DNS { get; set; } = "1.1.1.1";
+
+    internal Settings Copy() => (Settings)MemberwiseClone();
 }
 public sealed class Device
 {
@@ -26,7 +27,7 @@ public sealed class Device
         get; set;
     }
     public string PhoneSharingMessage { get; set; } = "";
-    public string Pin { get; set; } = ""; public string Display => $"{Model}   ·   {(State == "device" ? (Trusted ? UiText.Get("DevicePaired") : UiText.Get("DeviceNotPaired")) : State == "unauthorized" ? UiText.Get("DeviceUnauthorized") : State == "offline" ? UiText.Get("DeviceOffline") : State)}";
+    public string Pin { get; set; } = "";
 }
 public sealed class Trusted
 {
@@ -34,7 +35,9 @@ public sealed class Trusted
     {
         get; set;
     }
-    public string ShortPin => Pin.Length >= 16 ? string.Format(CultureInfo.CurrentCulture, UiText.Get("TrustedKeyFormat"), Pin[..8], Pin[^8..]) : UiText.Get("TrustedKeyUnavailable"); public string PairedLabel => string.Format(CultureInfo.CurrentCulture, UiText.Get("TrustedPairedFormat"), PairedAt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture));
+    public string ShortPin => Pin.Length >= 16
+        ? UiText.Format("TrustedKeyFormat", Pin[..8].ToUpperInvariant(), Pin[^8..].ToUpperInvariant())
+        : UiText.Get("TrustedKeyUnavailable");
 }
 public sealed class Snapshot
 {

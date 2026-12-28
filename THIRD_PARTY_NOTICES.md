@@ -14,3 +14,6 @@ Google Android SDK/platform-tools, Android Studio and the JDK are external tools
 Gnirehtet and Tetrd are not bundled. Historical diagnostics may invoke a separately installed gnirehtet executable; its engine is not part of the application.
 
 The corresponding-source release ZIP includes the tagged project and pinned Go dependency sources. Build instructions explain how to create modified clients with your own signing key. No maintainer private key is required or provided.
+
+- **Hanken Grotesk**: OFL-1.1, upstream commit eff37d18946b018ad239cf5fd3992db5d19b82a0. See third_party/hanken-grotesk-OFL.txt and android/assets/OFL.txt (fonts in desktop/UsbRelay/Assets/Fonts/ and android/res/font/). Source: https://github.com/marcologous/hanken-grotesk.
+- **Fluent UI System Icons**: MIT. See third_party/fluent-icons-LICENSE.txt and android/assets/FLUENT-ICONS-LICENSE.txt (icons in desktop/UsbRelay/Assets/Fluent/ and android/res/drawable/). Source: https://github.com/microsoft/fluentui-system-icons.
