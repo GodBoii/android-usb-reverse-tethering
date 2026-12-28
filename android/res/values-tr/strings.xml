@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Development build label (android:label in the development manifest). -->
-    <string name="app_name">USB Reverse Tether</string>
+    <string name="app_name">USB Relay</string>
     <!-- Public build label; the generated public manifest references this string. -->
     <string name="app_name_public">USB Relay</string>
 
