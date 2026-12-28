@@ -16,6 +16,10 @@ public sealed class Settings
     {
         get; set;
     }
+    public bool AllowIPv6
+    {
+        get; set;
+    }
     public string DNS { get; set; } = "1.1.1.1";
 
     internal Settings Copy() => (Settings)MemberwiseClone();
@@ -27,8 +31,14 @@ public sealed class Device
         get; set;
     }
     public string PhoneSharingMessage { get; set; } = "";
+    /// <summary>Null when the phone's USB adapter counters are unavailable.</summary>
+    public Traffic? Traffic
+    {
+        get; set;
+    }
     public string Pin { get; set; } = "";
 }
+public sealed record Traffic(double DownloadMbps, double UploadMbps, long UptimeSeconds);
 public sealed class Trusted
 {
     public string Serial { get; set; } = ""; public string Model { get; set; } = ""; public string Pin { get; set; } = ""; public DateTime PairedAt

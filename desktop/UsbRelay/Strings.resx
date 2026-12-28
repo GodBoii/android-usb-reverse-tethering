@@ -153,6 +153,12 @@
   <data name="AllowLanHelp" xml:space="preserve">
     <value>Lets the phone reach devices like printers and NAS. It also permits carrier NAT addresses (100.64.0.0/10), including Tailscale. This PC stays blocked.</value>
   </data>
+  <data name="AllowIPv6" xml:space="preserve">
+    <value>Allow IPv6</value>
+  </data>
+  <data name="AllowIPv6Help" xml:space="preserve">
+    <value>Most people do not need this. Turn it on to reach IPv6-only sites and services. The PC needs an IPv6 internet connection.</value>
+  </data>
   <data name="DnsLabel" xml:space="preserve">
     <value>DNS server</value>
   </data>
@@ -509,9 +515,6 @@ Traffic and device identifiers omitted.</value>
   </data>
   <data name="PhoneSharingLead" xml:space="preserve">
     <value>This PC is online through {0}. Your phone’s data plan may apply.</value>
-  </data>
-  <data name="SharingSpeed" xml:space="preserve">
-    <value>Android’s own USB tethering carries this connection, so USB Relay can’t show its speed.</value>
   </data>
   <data name="WaitingLead" xml:space="preserve">
     <value>Open USB Relay on {0}, tap Connect and allow the VPN request. Android asks this only the first time.</value>

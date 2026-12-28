@@ -2,11 +2,13 @@
 
 ## Unreleased
 
+- Optionally reach IPv6-only sites and services from the phone when the computer has a public IPv6 connection. Turn on **Allow IPv6** in the Windows settings or add `-ipv6` in the terminal app. It is off by default, which keeps the phone's VPN IPv4-only. Android still prefers IPv4 for hosts that support both, though an app can make its own choice. Local devices with public IPv6 addresses stay blocked unless LAN access is on.
 - On Windows, see phones in the sidebar and use one screen to check the connection, view traffic rates, or change the internet source.
 - On Android, see the connection state and what to do next on the main screen.
 - Both apps follow the system’s light and dark themes. Windows has a new app icon, and Android has a new launcher icon.
 - Windows settings save as you change them.
 - Screen readers announce labeled phones and controls, connection status, and the selected internet source in Windows.
+- On Linux and macOS, `usb-relay-cli connect SERIAL` finds the companion APK and checksum next to the executable in an extracted release. Explicit overrides and development APKs still require both flags.
 - Group terminal help options by the commands that use them, including the development state directory.
 - Forget a disconnected phone that was left in phone sharing mode. It no longer resumes sharing or connects automatically when it returns.
 - On Windows, prevent two sign-in sessions of the same user, for example over Remote Desktop, from running USB Relay on the same saved pairings. A second copy could keep trusting a forgotten phone and restore its pairing.
@@ -15,6 +17,7 @@
 - Pair and reconnect even when other connections occupy the tunnel port without identifying themselves. Up to 16 connections now authenticate at the same time, and the first verified phone closes the rest.
 - On Android, speed up downloads that use few connections while the phone has no Wi-Fi or mobile network. Android then gives apps small receive buffers, which limited each connection to a fraction of the USB speed.
 - Remove the ADB port mapping as soon as the phone is verified, so other phone apps cannot use it to reach the PC during a session. Failed removals are retried, and an interrupted connection attempt no longer leaves its mapping behind.
+- On Windows, show live speed and the traffic chart while the computer uses the phone's internet. The numbers cover the phone's USB network adapter, so they stay near zero if Windows prefers another connection.
 
 ## 0.5.0-alpha.6
 

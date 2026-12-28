@@ -58,6 +58,7 @@ public partial class MainWindow
         AddSwitch("CloseToTray", "CloseHelp", s => s.CloseToTray, (s, v) => s.CloseToTray = v);
         AddSection(general, "NetworkAccess", 14);
         AddSwitch("AllowLan", "AllowLanHelp", s => s.AllowLAN, (s, v) => s.AllowLAN = v);
+        AddSwitch("AllowIPv6", "AllowIPv6Help", s => s.AllowIPv6, (s, v) => s.AllowIPv6 = v);
         AutomationProperties.SetName(dns, UiText.Get("DnsLabel"));
         ConfigureTextCommit(dns, CommitDnsAsync, () => editDns = true);
         AddRow(general, "DnsLabel", "DnsHelp", dns);

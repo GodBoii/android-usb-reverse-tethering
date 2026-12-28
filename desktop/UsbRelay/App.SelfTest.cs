@@ -116,6 +116,34 @@ public partial class App
         return result.Values.All(value => value);
     }
 
+    private static void CheckPhoneTraffic(MainWindow view, Dictionary<string, bool> result)
+    {
+        static Device Phone(string serial, Traffic? traffic) => new()
+        {
+            Serial = serial,
+            State = "device",
+            Trusted = true,
+            PhoneSharingMessage = "USB tethering is on",
+            Traffic = traffic
+        };
+        static string Rate(double value) => value.ToString("F1", CultureInfo.CurrentCulture);
+        var first = new Traffic(42.5, 3.5, 120);
+        var second = new Traffic(7.5, 1.5, 60);
+        var both = new Snapshot { State = "disconnected", Devices = new() { Phone("sharing-phone", first), Phone("other-phone", second) } };
+        view.PhoneList.SelectedIndex = 0;
+        view.Apply(both);
+        view.Apply(both);
+        result["phone_traffic_is_shown"] = view.TrafficPanel.Visibility == Visibility.Visible && view.ChartSamples == 2 &&
+            view.DownloadText.Text == Rate(42.5) && view.UploadText.Text == Rate(3.5) && view.UptimeText.Text == UiText.Format("Minutes", 2);
+        view.PhoneList.SelectedIndex = 1;
+        result["phone_traffic_follows_selection"] = view.ChartSamples == 0 && view.DownloadText.Text == Rate(7.5);
+        view.Apply(new Snapshot { State = "disconnected", Devices = new() { Phone("sharing-phone", first), Phone("other-phone", null) } });
+        result["missing_phone_traffic_is_not_zero"] = view.TrafficPanel.Visibility == Visibility.Visible && view.ChartSamples == 0 &&
+            view.DownloadText.Text == "—" && view.UploadText.Text == "—" && view.UptimeText.Text == "—";
+        // Leave the state the following checks expect: an unpaired phone ready to connect.
+        view.Apply(new Snapshot { State = "disconnected", Devices = new() { Phone("sharing-phone", first), new Device { Serial = "other-phone", State = "device" } } });
+    }
+
     private async Task CheckViewsAsync(MainWindow view, Dictionary<string, bool> result)
     {
         var sharingPhone = new Device { Serial = "sharing-phone", State = "device", Trusted = true, PhoneSharingMessage = "USB tethering is on" };
@@ -126,6 +154,7 @@ public partial class App
         view.PhoneList.SelectedIndex = 1;
         result["other_phone_can_connect"] = view.ConnectButton.IsEnabled && view.CurrentScreen == "ready" &&
             !view.PhoneSource.IsEnabled && !view.PcSource.IsEnabled;
+        CheckPhoneTraffic(view, result);
 
         var probeInk = Color.FromRgb(1, 2, 3);
         view.ConnectButton.Foreground = new SolidColorBrush(probeInk);
@@ -391,7 +420,8 @@ public partial class App
                 Model = "Pixel 8",
                 State = name == "usb-permission" ? "unauthorized" : name == "offline" ? "offline" : "device",
                 Trusted = !untrusted,
-                PhoneSharingMessage = name == "phone_sharing" ? "Internet verified through the phone's USB connection" : ""
+                PhoneSharingMessage = name == "phone_sharing" ? "Internet verified through the phone's USB connection" : "",
+                Traffic = name == "phone_sharing" ? new Traffic(48.6, 5.2, 720) : null
             });
         if (!untrusted && name is not ("no-phone" or "starting" or "adb_unavailable"))
             snapshot.Trusted.Add(new Trusted { Serial = "preview-phone", Model = "Pixel 8", Pin = "4F1A9C27871A64C6ED829A017A4827654587E940DA3AC3AF0D73F158B803E65D", PairedAt = new DateTime(2026, 12, 12) });

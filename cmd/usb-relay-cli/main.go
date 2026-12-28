@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -47,13 +49,15 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 		}
 		group("Devices and connect:", "adb")
 		group("Connect and forget:", "data", "dev")
-		group("Connect only:", "apk", "sha256", "remember")
+		group("Connect only:", "apk", "sha256", "remember", "ipv6")
+		fmt.Fprintln(diagnostic, "\nFrom an extracted release: ./usb-relay-cli connect SERIAL")
 	}
 	adbPath := flags.String("adb", "", "absolute path to adb (default: Android SDK or PATH)")
 	dataDir := flags.String("data", "", "absolute path to the private state directory")
-	apk := flags.String("apk", "", "path to the signed Android companion APK, required for connect")
-	checksum := flags.String("sha256", "", "expected SHA-256 of the companion APK, required for connect")
+	apk := flags.String("apk", "", "path to the signed companion APK (default: next to the CLI; required for -dev)")
+	checksum := flags.String("sha256", "", "expected APK SHA-256 (default: bundled SHA256SUMS.txt; required with -apk or -dev)")
 	remember := flags.Bool("remember", false, "keep this phone's identity and reconnect on USB reattach")
+	ipv6 := flags.Bool("ipv6", false, "allow IPv6 for this connection if the computer has a public IPv6 connection")
 	development := flags.Bool("dev", false, "use the development companion package and default development state directory")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -81,7 +85,29 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 		return errors.New("choose devices, connect SERIAL, or forget SERIAL")
 	}
 	if action == "connect" && (*apk == "" || *checksum == "") {
-		return errors.New("connect requires -apk and -sha256 for the signed companion")
+		// Never silently substitute the public companion for an explicit override
+		// or a development build, even if a flag was provided with an empty value.
+		explicit := false
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name == "apk" || f.Name == "sha256" {
+				explicit = true
+			}
+		})
+		if explicit || *development {
+			return errors.New("connect requires -apk and -sha256 for the signed companion")
+		}
+		exe, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		exe, err = filepath.EvalSymlinks(exe)
+		if err != nil {
+			return err
+		}
+		*apk, *checksum, err = bundledCompanion(filepath.Dir(exe))
+		if err != nil {
+			return fmt.Errorf("cannot locate the bundled companion: %w; alternatively, supply -apk and -sha256", err)
+		}
 	}
 	if *dataDir == "" {
 		base, err := os.UserConfigDir()
@@ -156,8 +182,51 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 		return fmt.Errorf("could not load the desktop identity: %w", err)
 	}
 	config.Settings.AutoConnect = trusted || *remember
+	config.Settings.AllowIPv6 = *ipv6
 	controller := manager.New(client, host, config, save)
 	return connect(ctx, output, controller, serial, *remember, trusted)
+}
+
+// bundledCompanion reads only the fixed filenames placed next to the executable
+// by scripts/package-cli.py. stageCompanion still verifies the actual APK bytes.
+func bundledCompanion(dir string) (string, string, error) {
+	const apkName = "usb-transfer-lab.apk"
+	apk := filepath.Join(dir, apkName)
+	sums := filepath.Join(dir, "SHA256SUMS.txt")
+	for _, name := range []string{apk, sums} {
+		info, err := os.Lstat(name)
+		if err != nil {
+			return "", "", err
+		}
+		if !info.Mode().IsRegular() {
+			return "", "", fmt.Errorf("%s is not a regular file", name)
+		}
+	}
+	file, err := os.Open(sums)
+	if err != nil {
+		return "", "", err
+	}
+	defer file.Close()
+
+	var checksum string
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) != 2 || strings.TrimPrefix(fields[1], "*") != apkName {
+			continue
+		}
+		if checksum != "" {
+			return "", "", fmt.Errorf("multiple %s entries in %s", apkName, sums)
+		}
+		checksum = fields[0]
+	}
+	if err := scanner.Err(); err != nil {
+		return "", "", err
+	}
+	if checksum == "" {
+		return "", "", fmt.Errorf("no %s entry in %s", apkName, sums)
+	}
+	return apk, checksum, nil
 }
 
 func connect(ctx context.Context, output io.Writer, controller *manager.Manager, serial string, remember, trusted bool) error {
@@ -255,4 +324,12 @@ func (*selectedADB) SetUSBFunction(context.Context, string, string) error {
 
 func (*selectedADB) TetherInternet(context.Context, string) (bool, bool) {
 	return false, false
+}
+
+func (*selectedADB) TetherInterface(context.Context, string) (uint32, error) {
+	return 0, errPhoneSharing
+}
+
+func (*selectedADB) InterfaceBytes(uint32) (uint64, uint64, error) {
+	return 0, 0, errPhoneSharing
 }

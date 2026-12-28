@@ -30,6 +30,8 @@ type Backend interface {
 	USBState(context.Context, string) (string, error)
 	SetUSBFunction(context.Context, string, string) error
 	TetherInternet(context.Context, string) (online, otherRoute bool)
+	TetherInterface(context.Context, string) (index uint32, err error)
+	InterfaceBytes(index uint32) (received, sent uint64, err error)
 }
 type Settings struct {
 	ADBPath          string `json:"adbPath"`
@@ -39,6 +41,7 @@ type Settings struct {
 	MinimizeToTray   bool   `json:"minimizeToTray"`
 	CloseToTray      bool   `json:"closeToTray"`
 	AllowLAN         bool   `json:"allowLAN"`
+	AllowIPv6        bool   `json:"allowIPv6"`
 	DNS              string `json:"dns"`
 }
 type Trusted struct {
@@ -63,6 +66,8 @@ type Device struct {
 	Trusted             bool   `json:"trusted"`
 	Pin                 string `json:"pin,omitempty"`
 	PhoneSharingMessage string `json:"phoneSharingMessage,omitempty"`
+	// Traffic is absent when the computer cannot read the phone's adapter.
+	Traffic *Traffic `json:"traffic,omitempty"`
 }
 type Snapshot struct {
 	TCPQueueWaits    uint64    `json:"tcpQueueWaits"`
@@ -135,9 +140,11 @@ type Manager struct {
 	bootID             string
 	closed             bool
 	diagnosticPorts    map[uint16]bool
+	hasIPv6            func() bool // Replaced in tests.
 	phoneSwitching     bool
 	phoneSwitchMessage string
 	sharingMessages    map[string]string
+	phoneTraffic       map[string]*phoneTraffic
 	resumeSerial       string
 	resumeUntil        time.Time
 }
@@ -156,7 +163,7 @@ func New(backend Backend, host identity.Identity, config Config, save func(Confi
 		config.PhoneShares = shares
 		config.PhoneSharing = nil
 	}
-	return &Manager{bootID: hex.EncodeToString(boot), backend: backend, host: host, config: config, save: save, state: "disconnected", message: msgConnectPhoneToBegin, suppressed: map[string]bool{}, attempts: map[string]int{}, retry: map[string]time.Time{}, sharingMessages: map[string]string{}}
+	return &Manager{hasIPv6: relay.HostHasIPv6, bootID: hex.EncodeToString(boot), backend: backend, host: host, config: config, save: save, state: "disconnected", message: msgConnectPhoneToBegin, suppressed: map[string]bool{}, attempts: map[string]int{}, retry: map[string]time.Time{}, sharingMessages: map[string]string{}, phoneTraffic: map[string]*phoneTraffic{}}
 }
 func (m *Manager) Run(ctx context.Context) {
 	m.mu.Lock()
@@ -200,6 +207,7 @@ func (m *Manager) poll(ctx context.Context) {
 			if !m.phoneSwitching {
 				delete(m.sharingMessages, d.Serial)
 			}
+			delete(m.phoneTraffic, d.Serial)
 			delete(m.suppressed, d.Serial)
 			delete(m.retry, d.Serial)
 			if m.active != nil && m.active.device.Serial == d.Serial {
@@ -226,6 +234,7 @@ func (m *Manager) poll(ctx context.Context) {
 		}
 	}
 	m.reconcilePhoneSharing(ctx, ready)
+	m.samplePhoneTraffic(ctx, ready)
 	if m.active != nil {
 		if !ready[m.active.device.Serial] {
 			m.active.cancel()
@@ -373,7 +382,10 @@ func (m *Manager) runSession(ctx context.Context, s *session, expected string, r
 	if _, err = rand.Read(nonce); err != nil {
 		return errors.New(msgCouldNotGenerateSecureSession)
 	}
-	provision := adb.Provision{MTU: relay.MTU, Port: listener.Addr().(*net.TCPAddr).Port, Pin: m.host.Pin, Nonce: hex.EncodeToString(nonce), DNS: settings.DNS, Background: automatic, AttachID: m.bootID + ":" + s.device.Transport}
+	// The phone gets IPv6 only when the user allows it and the PC has it, and the
+	// relay forwards it only when the phone was offered it.
+	ipv6 := settings.AllowIPv6 && m.hasIPv6()
+	provision := adb.Provision{IPv6: ipv6, MTU: relay.MTU, Port: listener.Addr().(*net.TCPAddr).Port, Pin: m.host.Pin, Nonce: hex.EncodeToString(nonce), DNS: settings.DNS, Background: automatic, AttachID: m.bootID + ":" + s.device.Transport}
 	lease, err := m.backend.Prepare(ctx, s.device, provision, automatic)
 	if err != nil {
 		return err
@@ -392,7 +404,7 @@ func (m *Manager) runSession(ctx context.Context, s *session, expected string, r
 	// Re-read the PC's addresses during the session so adapters that appear
 	// later (VPN, WSL, Docker) stay unreachable from the phone.
 	hosts := relay.NewHostAddressCache(ctx, time.Second)
-	policy := relay.Policy{AllowLAN: settings.AllowLAN, IsHostAddress: hosts.Contains, DiagnosticPorts: m.diagnosticPorts}
+	policy := relay.Policy{AllowLAN: settings.AllowLAN, IsHostAddress: hosts.Contains, IPv6: ipv6, IsHostSite: hosts.ContainsSite, DiagnosticPorts: m.diagnosticPorts}
 	// Any phone app can reach the listener, so peers authenticate concurrently
 	// and a stalled one cannot hold up the phone. m.mu guards pending, winner
 	// and result while peers run.
@@ -574,6 +586,7 @@ func (m *Manager) Snapshot() Snapshot {
 			if device.PhoneSharingMessage == "" {
 				device.PhoneSharingMessage = msgCheckingPhoneShare
 			}
+			device.Traffic = m.phoneTrafficSnapshot(d.Serial)
 		}
 		out.Devices = append(out.Devices, device)
 	}

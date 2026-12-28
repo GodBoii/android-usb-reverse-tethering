@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     private string? switchRequestSerial;
     private string? switchingSerial;
     private string page = "Connection";
-    private string lastChartSerial = "";
+    private string chartSource = "";
     private string sessionSerial = "";
     private string lastActiveSerial = "";
     private string? manualSerial;
@@ -102,22 +102,9 @@ public partial class MainWindow : Window
             sessionSerial = "";
         current = snapshot;
         UpdatePhones(snapshot);
-        if (lastChartSerial != snapshot.Serial || snapshot.State != "connected")
-            history.Clear();
-        lastChartSerial = snapshot.Serial;
-        if (snapshot.State == "connected")
-        {
-            history.Enqueue((snapshot.DownloadMbps, snapshot.UploadMbps));
-            while (history.Count > 30)
-                history.Dequeue();
-        }
-        Chart.Update(history);
-        DownloadText.Text = snapshot.DownloadMbps.ToString("F1", CultureInfo.CurrentCulture);
-        UploadText.Text = snapshot.UploadMbps.ToString("F1", CultureInfo.CurrentCulture);
-        long minutes = Math.Max(0, snapshot.UptimeSeconds) / 60;
-        UptimeText.Text = minutes < 60 ? UiText.Format("Minutes", minutes) : UiText.Format("HoursMinutes", minutes / 60, minutes % 60);
         ApplySettingsSnapshot(snapshot.Settings);
         RefreshConnection();
+        RefreshTraffic(newSample: true);
         RefreshDetails();
         SnapshotApplied?.Invoke(snapshot);
     }
@@ -186,8 +173,34 @@ public partial class MainWindow : Window
         {
             KeepSelection();
             RefreshConnection();
+            RefreshTraffic(newSample: false);
             Page("Connection");
         }
+    }
+
+    // A sharing phone has its own counters; otherwise the readout follows the relay session.
+    private void RefreshTraffic(bool newSample)
+    {
+        bool sharing = CurrentScreen == "phone_sharing";
+        bool connected = !sharing && current.State == "connected";
+        var traffic = sharing ? SelectedPhone?.Device?.Traffic
+            : connected ? new Traffic(current.DownloadMbps, current.UploadMbps, current.UptimeSeconds) : null;
+        string source = sharing ? "phone:" + SelectedPhone?.Serial : connected ? "pc:" + current.Serial : "";
+        if (source != chartSource || traffic == null)
+            history.Clear();
+        chartSource = source;
+        if (newSample && traffic != null)
+        {
+            history.Enqueue((traffic.DownloadMbps, traffic.UploadMbps));
+            while (history.Count > 30)
+                history.Dequeue();
+        }
+        Chart.Update(history);
+        DownloadText.Text = traffic?.DownloadMbps.ToString("F1", CultureInfo.CurrentCulture) ?? "—";
+        UploadText.Text = traffic?.UploadMbps.ToString("F1", CultureInfo.CurrentCulture) ?? "—";
+        long minutes = Math.Max(0, traffic?.UptimeSeconds ?? 0) / 60;
+        UptimeText.Text = traffic == null ? "—"
+            : minutes < 60 ? UiText.Format("Minutes", minutes) : UiText.Format("HoursMinutes", minutes / 60, minutes % 60);
     }
 
     internal static string ScreenFor(string state, Device? device, bool showSession = true)
@@ -226,6 +239,7 @@ public partial class MainWindow : Window
         };
     }
 
+    internal int ChartSamples => history.Count;
     internal string CurrentScreen { get; private set; } = "";
     internal bool CanSwitchSource
     {
@@ -258,8 +272,7 @@ public partial class MainWindow : Window
         DirectionRow.Visibility = Visible(direction);
         ConfigureSource(PcSource, connected, CanSwitchSource && sharing, UiText.Get("ThisPc"));
         ConfigureSource(PhoneSource, sharingScreen, CanSwitchSource && !sharing, name);
-        TrafficPanel.Visibility = Visible(connected);
-        SharingNote.Visibility = Visible(sharingScreen);
+        TrafficPanel.Visibility = Visible(connected || sharingScreen);
         CablePanel.SetResourceReference(Border.BackgroundProperty, screen switch
         {
             "connected" or "phone_sharing" => "AccentSoft",
