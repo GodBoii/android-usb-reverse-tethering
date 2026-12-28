@@ -52,25 +52,8 @@ func (c *Client) TetherInternet(ctx context.Context, serial string) (online, oth
 	ticker := time.NewTicker(300 * time.Millisecond)
 	defer ticker.Stop()
 	for ctx.Err() == nil {
-		output, err := c.tetherCommand(ctx, serial, "shell", "ip", "-4", "-o", "addr", "show")
-		if err == nil {
-			gateways := make(map[string]bool)
-			for _, line := range strings.Split(output, "\n") {
-				fields := strings.Fields(line)
-				if len(fields) < 4 || fields[2] != "inet" {
-					continue
-				}
-				name := fields[1]
-				if !strings.HasPrefix(name, "rndis") && !strings.HasPrefix(name, "usb") {
-					continue
-				}
-				if ip, _, err := net.ParseCIDR(fields[3]); err == nil {
-					gateways[ip.String()] = true
-				}
-			}
-			if index, address := tetherAdapter(gateways); index != 0 {
-				return checkTetherInternet(ctx, index, address)
-			}
+		if index, address := c.findTetherAdapter(ctx, serial); index != 0 {
+			return checkTetherInternet(ctx, index, address)
 		}
 		select {
 		case <-ctx.Done():
@@ -79,6 +62,49 @@ func (c *Client) TetherInternet(ctx context.Context, serial string) (online, oth
 		}
 	}
 	return false, false
+}
+
+func (c *Client) findTetherAdapter(ctx context.Context, serial string) (uint32, net.IP) {
+	output, err := c.tetherCommand(ctx, serial, "shell", "ip", "-4", "-o", "addr", "show")
+	if err != nil {
+		return 0, nil
+	}
+	gateways := make(map[string]bool)
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 4 || fields[2] != "inet" {
+			continue
+		}
+		name := fields[1]
+		if !strings.HasPrefix(name, "rndis") && !strings.HasPrefix(name, "usb") {
+			continue
+		}
+		if ip, _, err := net.ParseCIDR(fields[3]); err == nil {
+			gateways[ip.String()] = true
+		}
+	}
+	return tetherAdapter(gateways)
+}
+
+// TetherInterface returns the Windows interface index of the phone's USB adapter.
+func (c *Client) TetherInterface(ctx context.Context, serial string) (uint32, error) {
+	index, _ := c.findTetherAdapter(ctx, serial)
+	if index == 0 {
+		return 0, errors.New("the phone's USB network adapter was not found")
+	}
+	return index, nil
+}
+
+// InterfaceBytes reads the byte counters Windows keeps for a network interface.
+func (c *Client) InterfaceBytes(index uint32) (received, sent uint64, err error) {
+	row := windows.MibIfRow2{InterfaceIndex: index}
+	if err := windows.GetIfEntry2Ex(windows.MibIfEntryNormal, &row); err != nil {
+		return 0, 0, err
+	}
+	if row.OperStatus != windows.IfOperStatusUp {
+		return 0, 0, errors.New("the network interface is not connected")
+	}
+	return row.InOctets, row.OutOctets, nil
 }
 
 func tetherAdapter(gateways map[string]bool) (uint32, net.IP) {

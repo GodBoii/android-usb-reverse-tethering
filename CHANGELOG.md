@@ -16,6 +16,7 @@
 - Pair and reconnect even when other connections occupy the tunnel port without identifying themselves. Up to 16 connections now authenticate at the same time, and the first verified phone closes the rest.
 - On Android, speed up downloads that use few connections while the phone has no Wi-Fi or mobile network. Android then gives apps small receive buffers, which limited each connection to a fraction of the USB speed.
 - Remove the ADB port mapping as soon as the phone is verified, so other phone apps cannot use it to reach the PC during a session. Failed removals are retried, and an interrupted connection attempt no longer leaves its mapping behind.
+- On Windows, show live speed and the traffic chart while the computer uses the phone's internet. The numbers cover the phone's USB network adapter, so they stay near zero if Windows prefers another connection.
 
 ## 0.5.0-alpha.6
 

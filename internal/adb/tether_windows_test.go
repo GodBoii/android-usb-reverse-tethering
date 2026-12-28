@@ -4,6 +4,7 @@ package adb
 
 import (
 	"context"
+	"net"
 	"slices"
 	"testing"
 )
@@ -62,5 +63,32 @@ func TestSetUSBFunctionRejectsUnsupportedMode(t *testing.T) {
 	}
 	if calls := fake.calls(t); len(calls) != 0 {
 		t.Fatalf("unsupported USB function reached adb: %#v", calls)
+	}
+}
+
+func TestInterfaceBytesReadsWindowsCounters(t *testing.T) {
+	interfaces, err := net.Interfaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &Client{}
+	for _, candidate := range interfaces {
+		if candidate.Flags&net.FlagUp == 0 || candidate.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		received, sent, err := client.InterfaceBytes(uint32(candidate.Index))
+		if err != nil {
+			t.Fatalf("read an active interface: %v", err)
+		}
+		if received+sent > 0 {
+			return
+		}
+	}
+	t.Skip("no active network interface has carried traffic")
+}
+
+func TestInterfaceBytesRejectsMissingInterface(t *testing.T) {
+	if _, _, err := (&Client{}).InterfaceBytes(1<<31 - 1); err == nil {
+		t.Fatal("a missing interface returned counters")
 	}
 }

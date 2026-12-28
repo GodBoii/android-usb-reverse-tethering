@@ -183,8 +183,6 @@
                         <ui:TrafficChart x:Name="Chart" Height="110" Margin="0,10,0,0" IsHitTestVisible="False"/>
                         <TextBlock Text="{ui:String Key=Last30Seconds}" FontSize="12" Foreground="{DynamicResource Muted}"/>
                     </StackPanel>
-                    <TextBlock x:Name="SharingNote" Text="{ui:String Key=SharingSpeed}" Foreground="{DynamicResource Muted}"
-                               FontSize="13" Margin="0,18,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
                 <StackPanel x:Name="DetailsPage" Visibility="Collapsed"/>
                 <StackPanel x:Name="SettingsPage" Visibility="Collapsed"/>

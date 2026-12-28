@@ -323,3 +323,11 @@ func (*selectedADB) SetUSBFunction(context.Context, string, string) error {
 func (*selectedADB) TetherInternet(context.Context, string) (bool, bool) {
 	return false, false
 }
+
+func (*selectedADB) TetherInterface(context.Context, string) (uint32, error) {
+	return 0, errPhoneSharing
+}
+
+func (*selectedADB) InterfaceBytes(uint32) (uint64, uint64, error) {
+	return 0, 0, errPhoneSharing
+}

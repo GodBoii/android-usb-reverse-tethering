@@ -30,6 +30,8 @@ type Backend interface {
 	USBState(context.Context, string) (string, error)
 	SetUSBFunction(context.Context, string, string) error
 	TetherInternet(context.Context, string) (online, otherRoute bool)
+	TetherInterface(context.Context, string) (index uint32, err error)
+	InterfaceBytes(index uint32) (received, sent uint64, err error)
 }
 type Settings struct {
 	ADBPath          string `json:"adbPath"`
@@ -63,6 +65,8 @@ type Device struct {
 	Trusted             bool   `json:"trusted"`
 	Pin                 string `json:"pin,omitempty"`
 	PhoneSharingMessage string `json:"phoneSharingMessage,omitempty"`
+	// Traffic is absent when the computer cannot read the phone's adapter.
+	Traffic *Traffic `json:"traffic,omitempty"`
 }
 type Snapshot struct {
 	TCPQueueWaits    uint64    `json:"tcpQueueWaits"`
@@ -138,6 +142,7 @@ type Manager struct {
 	phoneSwitching     bool
 	phoneSwitchMessage string
 	sharingMessages    map[string]string
+	phoneTraffic       map[string]*phoneTraffic
 	resumeSerial       string
 	resumeUntil        time.Time
 }
@@ -156,7 +161,7 @@ func New(backend Backend, host identity.Identity, config Config, save func(Confi
 		config.PhoneShares = shares
 		config.PhoneSharing = nil
 	}
-	return &Manager{bootID: hex.EncodeToString(boot), backend: backend, host: host, config: config, save: save, state: "disconnected", message: msgConnectPhoneToBegin, suppressed: map[string]bool{}, attempts: map[string]int{}, retry: map[string]time.Time{}, sharingMessages: map[string]string{}}
+	return &Manager{bootID: hex.EncodeToString(boot), backend: backend, host: host, config: config, save: save, state: "disconnected", message: msgConnectPhoneToBegin, suppressed: map[string]bool{}, attempts: map[string]int{}, retry: map[string]time.Time{}, sharingMessages: map[string]string{}, phoneTraffic: map[string]*phoneTraffic{}}
 }
 func (m *Manager) Run(ctx context.Context) {
 	m.mu.Lock()
@@ -200,6 +205,7 @@ func (m *Manager) poll(ctx context.Context) {
 			if !m.phoneSwitching {
 				delete(m.sharingMessages, d.Serial)
 			}
+			delete(m.phoneTraffic, d.Serial)
 			delete(m.suppressed, d.Serial)
 			delete(m.retry, d.Serial)
 			if m.active != nil && m.active.device.Serial == d.Serial {
@@ -226,6 +232,7 @@ func (m *Manager) poll(ctx context.Context) {
 		}
 	}
 	m.reconcilePhoneSharing(ctx, ready)
+	m.samplePhoneTraffic(ctx, ready)
 	if m.active != nil {
 		if !ready[m.active.device.Serial] {
 			m.active.cancel()
@@ -574,6 +581,7 @@ func (m *Manager) Snapshot() Snapshot {
 			if device.PhoneSharingMessage == "" {
 				device.PhoneSharingMessage = msgCheckingPhoneShare
 			}
+			device.Traffic = m.phoneTrafficSnapshot(d.Serial)
 		}
 		out.Devices = append(out.Devices, device)
 	}
