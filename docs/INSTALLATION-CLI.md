@@ -29,6 +29,14 @@ The package contains `usb-relay-cli`, the signed Android APK, and an internal ch
 2. Enable USB debugging on the phone. Connect it using a data cable and approve the computer on the unlocked phone. Leave Android USB tethering off.
 3. Run `./usb-relay-cli devices` and use the first column of the chosen device as `SERIAL`.
 
+With an unreleased build containing bundled companion discovery, run this from the verified, extracted release directory:
+
+```sh
+./usb-relay-cli connect SERIAL
+```
+
+The CLI looks for `usb-transfer-lab.apk` and `SHA256SUMS.txt` next to its executable, not in the current working directory. It checks the APK against its exact entry in that file before using it. For 0.5.0-alpha.6, or to provide the files explicitly, use both flags:
+
 ```sh
 APK_SHA256=$(awk '$2 == "usb-transfer-lab.apk" {print $1}' SHA256SUMS.txt)
 ./usb-relay-cli -apk usb-transfer-lab.apk -sha256 "$APK_SHA256" -remember connect SERIAL
@@ -40,7 +48,7 @@ Use `-remember` to save the phone's authenticated identity and enable reconnecti
 
 ## Build from source
 
-Install the Go version in `go.mod` and run `go build -o build/usb-relay-cli ./cmd/usb-relay-cli`. Use the matching signed APK and the SHA-256 listed for that APK in the release checksum file. For a development APK, add `-dev` before the command and use the development APK's checksum.
+Install the Go version in `go.mod` and run `go build -o build/usb-relay-cli ./cmd/usb-relay-cli`. Use the matching signed APK and the SHA-256 listed for that APK in the release checksum file. For a development APK, pass `-dev -apk /path/to/development.apk -sha256 CHECKSUM` before `connect SERIAL`. Development builds require explicit APK and checksum flags.
 
 The CLI stores identity and pairings in `$XDG_CONFIG_HOME/usb-relay` or `~/.config/usb-relay` on Linux and `~/Library/Application Support/usb-relay` on macOS. The files are restricted to the current user. Development files use a separate directory. To override it, pass `-data` with an absolute path to a private directory on a local filesystem.
 
