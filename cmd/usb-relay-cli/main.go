@@ -23,6 +23,8 @@ import (
 	"github.com/enesoglu/android-usb-reverse-tethering/internal/private"
 )
 
+var version = "development"
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -47,11 +49,13 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 				fmt.Fprintf(diagnostic, "  -%s%s\n    \t%s\n", name, value, description)
 			}
 		}
+		group("General:", "version")
 		group("Devices and connect:", "adb")
 		group("Connect and forget:", "data", "dev")
 		group("Connect only:", "apk", "sha256", "remember", "ipv6")
 		fmt.Fprintln(diagnostic, "\nFrom an extracted release: ./usb-relay-cli connect SERIAL")
 	}
+	showVersion := flags.Bool("version", false, "print the CLI version and exit")
 	adbPath := flags.String("adb", "", "absolute path to adb (default: Android SDK or PATH)")
 	dataDir := flags.String("data", "", "absolute path to the private state directory")
 	apk := flags.String("apk", "", "path to the signed companion APK (default: next to the CLI; required for -dev)")
@@ -63,6 +67,10 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
+		return err
+	}
+	if *showVersion {
+		_, err := fmt.Fprintln(output, "usb-relay-cli", version)
 		return err
 	}
 	if flags.NArg() == 1 && flags.Arg(0) == "devices" {
