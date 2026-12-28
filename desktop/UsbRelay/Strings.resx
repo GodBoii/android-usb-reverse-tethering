@@ -516,9 +516,6 @@ Traffic and device identifiers omitted.</value>
   <data name="PhoneSharingLead" xml:space="preserve">
     <value>This PC is online through {0}. Your phone’s data plan may apply.</value>
   </data>
-  <data name="SharingSpeed" xml:space="preserve">
-    <value>Android’s own USB tethering carries this connection, so USB Relay can’t show its speed.</value>
-  </data>
   <data name="WaitingLead" xml:space="preserve">
     <value>Open USB Relay on {0}, tap Connect and allow the VPN request. Android asks this only the first time.</value>
   </data>

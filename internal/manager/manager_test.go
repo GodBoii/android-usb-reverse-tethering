@@ -37,6 +37,10 @@ type fakeADB struct {
 	prepared       func(adb.Provision)
 	release        func() bool // Replaces the early mapping removal.
 	closing        func()      // Runs when the session closes the lease.
+	received, sent uint64
+	trafficErr     error
+	findErr        error
+	finds          int
 }
 
 func (f *fakeADB) List(context.Context) ([]adb.Device, error) {
@@ -74,6 +78,22 @@ func (f *fakeADB) SetUSBFunction(ctx context.Context, serial, function string) e
 	return errors.New("synthetic transport disconnected during USB switch")
 }
 func (f *fakeADB) TetherInternet(context.Context, string) (bool, bool) { return true, false }
+func (f *fakeADB) TetherInterface(context.Context, string) (uint32, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.finds++
+	return 7, f.findErr
+}
+func (f *fakeADB) InterfaceBytes(uint32) (uint64, uint64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.received, f.sent, f.trafficErr
+}
+func (f *fakeADB) traffic(received, sent uint64, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.received, f.sent, f.trafficErr = received, sent, err
+}
 func (f *fakeADB) Prepare(ctx context.Context, d adb.Device, p adb.Provision, automatic bool) (*adb.Lease, error) {
 	f.mu.Lock()
 	f.calls++
