@@ -48,7 +48,7 @@ def contents(apk):
     return files
 
 
-def build(archive, files, goos, goarch):
+def build(archive, files, goos, goarch, version):
     with tempfile.TemporaryDirectory(prefix="usb-relay-cli-") as folder:
         binary = Path(folder) / BINARY
         env = os.environ.copy()
@@ -56,7 +56,8 @@ def build(archive, files, goos, goarch):
         env.pop("USB_RELAY_SIGNING_PASSWORD", None)
         env.update(CGO_ENABLED="0", GOOS=goos, GOARCH=goarch)
         subprocess.run(
-            ["go", "build", "-trimpath", "-o", str(binary), "./cmd/usb-relay-cli"],
+            ["go", "build", "-trimpath", "-ldflags", f"-X main.version={version}",
+             "-o", str(binary), "./cmd/usb-relay-cli"],
             cwd=ROOT, env=env, check=True, stdout=sys.stderr,
         )
         with tarfile.open(archive, "w:gz") as target:
@@ -115,7 +116,7 @@ def main():
     for goos, goarch, name in TARGETS:
         archive = args.output / f"{prefix}-{name}-cli.tar.gz"
         if not args.verify:
-            build(archive, files, goos, goarch)
+            build(archive, files, goos, goarch, version)
         verify(archive, files, goos, goarch)
         print(archive.name)
 
