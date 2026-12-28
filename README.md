@@ -13,7 +13,7 @@ USB Relay is a free, open-source **reverse tethering** app: use your computer's 
 
 > **Public alpha:** download the Windows desktop app or the Linux and macOS terminal app. Throughput depends on the negotiated USB link, device scheduling and network conditions; a minimum speed or broad device compatibility is not guaranteed. [Current limitations](docs/verification.md). Main-branch changes awaiting a download appear under [Unreleased](CHANGELOG.md#unreleased).
 
-![Windows to Android USB reverse tethering GUI with paired phones and connection controls](docs/images/desktop-preview.png)
+<img src="docs/images/desktop-preview.png" alt="USB Relay in the Windows light theme showing a connected phone, live download and upload rates, and This PC selected under Internet comes from" width="959" height="640">
 *Interface preview with sample device and traffic data; the displayed rates are not benchmark claims.*
 
 ## Download USB Relay
@@ -38,17 +38,17 @@ The winget version can lag behind GitHub Releases while Microsoft reviews an upd
 
 1. Open [Releases](https://github.com/enesoglu/android-usb-reverse-tethering/releases) and download the **Windows x64 Setup.exe**. Use the portable ZIP if you prefer not to install.
 2. Run setup if you downloaded it, then open **USB Relay** from the Start menu. The Windows runtime is included; you do not need Android Studio, Java, Python, Go, or a separate .NET installation.
-3. Follow **Setup help** to obtain Google platform tools or select an existing `adb.exe`.
+3. Follow the **Set up USB Relay** steps to get Google’s USB tools or select an existing `adb.exe`. Open **Help** in the sidebar if the setup window is closed.
 4. On the phone, enable **Developer options → USB debugging**, connect the cable, unlock it, and approve your computer. See [how to use USB debugging safely](#usb-debugging-safety).
-5. Select the phone on Windows and click **Trust & connect**. The Windows app installs the Android companion automatically.
-6. On Android, tap **Connect securely** and approve the system VPN prompt the first time.
+5. Select the phone in the Windows sidebar, click **Trust and connect**, and confirm. The Windows app installs the Android companion automatically.
+6. On Android, open **USB Relay**, tap **Connect** and approve the system VPN prompt the first time.
 
 **[Read the complete computer-and-phone guide →](docs/INSTALLATION.md)** It covers Samsung settings, USB authorization, VPN approval, startup, reconnect, updates, uninstalling, and common problems. An offline `START-HERE.html` guide is also included in every Windows package.
 
 ## Everyday features
 
-- Native Windows desktop app with a live traffic display and paired-device list.
-- Optional **Start with Windows**, **Start minimized to the system tray**, minimize-to-tray, and close-to-tray behavior.
+- Native Windows desktop app with a live traffic display and phone list in the sidebar.
+- Optional **Start with Windows**, **Start in the tray**, **Hide in the tray when minimized**, and **Keep running when I close the window** behavior.
 - Automatic reconnect for previously trusted phones, including USB detach/reattach.
 - Explicit first pairing and changed-key protection; a serial number alone does not establish trust.
 - Rootless Android VPN with TLS 1.3 mutual authentication.
@@ -62,13 +62,13 @@ The winget version can lag behind GitHub Releases while Microsoft reviews an upd
 | Term | Direction | Supported here? |
 | --- | --- | --- |
 | USB reverse tethering / internet over USB | Computer internet → Android phone | Yes |
-| Ordinary USB tethering / mobile-data sharing | Phone internet → computer | **Use phone internet** on compatible, paired phones |
+| Ordinary USB tethering / mobile-data sharing | Phone internet → computer | Select the phone under **Internet comes from** on compatible, paired phones |
 | Wi-Fi or mobile hotspot | Phone internet → nearby Wi-Fi devices | No; this app is a cable-based hotspot alternative for the opposite direction |
 | USB file transfer / MTP | Files between devices | No; this project shares an internet connection |
 
 For automatic PC → Android reverse tethering, leave Android's **USB tethering** switch off and connect the PC to the internet over Ethernet or Wi-Fi.
 
-With a paired phone connected, click **Use phone internet** in USB Relay to start Android USB tethering. Click **Use PC internet** to close tethering and reconnect the selected phone to the PC's internet over the same cable. USB Relay remembers the sharing mode for each phone. A different phone can connect immediately while the previous phone is unplugged. USB Relay requires USB debugging to switch both ways. Compatibility depends on the phone, carrier, and Windows USB driver. Check that the phone has working mobile data or Wi-Fi before switching. If Windows still prefers a different connection, disconnect that connection in Windows to use the phone.
+With a paired phone connected, select the phone under **Internet comes from** in USB Relay to start Android USB tethering. Select **This PC** to close tethering and reconnect the selected phone to the PC's internet over the same cable. USB Relay remembers the sharing mode for each phone. A different phone can connect immediately while the previous phone is unplugged. USB Relay requires USB debugging to switch both ways. Compatibility depends on the phone, carrier, and Windows USB driver. Check that the phone has working mobile data or Wi-Fi before switching. If Windows still prefers a different connection, disconnect that connection in Windows to use the phone.
 
 You can also start tethering directly from Android's hotspot settings with USB debugging off. [Android's USB tethering instructions](https://support.google.com/android/answer/9059108).
 
@@ -76,7 +76,7 @@ You can also start tethering directly from Android's hotspot settings with USB d
 
 ### How do I share Windows PC internet with Android over USB-C?
 
-Install USB Relay on Windows, enable Android USB debugging, authorize the PC, and choose **Trust & connect**. The desktop installs the companion APK. Approve Android's VPN prompt on the phone. Follow the [complete installation guide](docs/INSTALLATION.md) for each screen.
+Install USB Relay on Windows, enable Android USB debugging, authorize the PC, and choose **Trust and connect** for the phone in the sidebar. Confirm to install the companion APK. Open **USB Relay** on Android, tap **Connect**, and approve the VPN prompt. Follow the [complete installation guide](docs/INSTALLATION.md) for each screen.
 
 ### Can I use Ethernet internet on my phone without Wi-Fi or root?
 
@@ -88,7 +88,7 @@ USB Relay is a free GPLv3 Windows reverse-tethering alternative with its own Go/
 
 ### Can it replace my mobile hotspot or share phone data with a PC?
 
-USB Relay shares **PC internet to Android** by default. **Use phone internet** switches supported phones to Android USB tethering so the PC can use the phone's connection.
+USB Relay shares **PC internet to Android** by default. Selecting the phone under **Internet comes from** switches supported phones to Android USB tethering so the PC can use the phone's connection.
 
 ### Will my gigabit connection reach gigabit speeds on Android?
 
