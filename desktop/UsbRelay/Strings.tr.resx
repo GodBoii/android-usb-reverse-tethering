@@ -150,6 +150,12 @@
   <data name="AllowLanHelp" xml:space="preserve">
     <value>Telefonun yazıcı ve NAS gibi cihazlara erişmesini sağlar. Tailscale dahil operatör NAT adreslerine (100.64.0.0/10) de izin verir. Bu bilgisayara erişim engelli kalır.</value>
   </data>
+  <data name="AllowIPv6" xml:space="preserve">
+    <value>IPv6’ya izin ver</value>
+  </data>
+  <data name="AllowIPv6Help" xml:space="preserve">
+    <value>Çoğu kişinin buna ihtiyacı yoktur. Yalnızca IPv6 ile çalışan site ve hizmetlere erişmek için açın. Bilgisayarın IPv6 internet bağlantısı olmalıdır.</value>
+  </data>
   <data name="DnsLabel" xml:space="preserve">
     <value>DNS sunucusu</value>
   </data>

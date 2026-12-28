@@ -49,7 +49,7 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 		}
 		group("Devices and connect:", "adb")
 		group("Connect and forget:", "data", "dev")
-		group("Connect only:", "apk", "sha256", "remember")
+		group("Connect only:", "apk", "sha256", "remember", "ipv6")
 		fmt.Fprintln(diagnostic, "\nFrom an extracted release: ./usb-relay-cli connect SERIAL")
 	}
 	adbPath := flags.String("adb", "", "absolute path to adb (default: Android SDK or PATH)")
@@ -57,6 +57,7 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 	apk := flags.String("apk", "", "path to the signed companion APK (default: next to the CLI; required for -dev)")
 	checksum := flags.String("sha256", "", "expected APK SHA-256 (default: bundled SHA256SUMS.txt; required with -apk or -dev)")
 	remember := flags.Bool("remember", false, "keep this phone's identity and reconnect on USB reattach")
+	ipv6 := flags.Bool("ipv6", false, "allow IPv6 for this connection if the computer has a public IPv6 connection")
 	development := flags.Bool("dev", false, "use the development companion package and default development state directory")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -181,6 +182,7 @@ func run(ctx context.Context, args []string, output, diagnostic io.Writer) error
 		return fmt.Errorf("could not load the desktop identity: %w", err)
 	}
 	config.Settings.AutoConnect = trusted || *remember
+	config.Settings.AllowIPv6 = *ipv6
 	controller := manager.New(client, host, config, save)
 	return connect(ctx, output, controller, serial, *remember, trusted)
 }

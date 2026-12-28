@@ -153,6 +153,12 @@
   <data name="AllowLanHelp" xml:space="preserve">
     <value>Lets the phone reach devices like printers and NAS. It also permits carrier NAT addresses (100.64.0.0/10), including Tailscale. This PC stays blocked.</value>
   </data>
+  <data name="AllowIPv6" xml:space="preserve">
+    <value>Allow IPv6</value>
+  </data>
+  <data name="AllowIPv6Help" xml:space="preserve">
+    <value>Most people do not need this. Turn it on to reach IPv6-only sites and services. The PC needs an IPv6 internet connection.</value>
+  </data>
   <data name="DnsLabel" xml:space="preserve">
     <value>DNS server</value>
   </data>
