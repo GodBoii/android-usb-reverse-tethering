@@ -6,6 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
@@ -208,13 +210,16 @@ public partial class MainWindow
         AutomationProperties.SetName(toggle, UiText.Get(label));
         AutomationProperties.SetHelpText(toggle, UiText.Get(help));
         switches.Add((toggle, read));
-        toggle.Click += async (_, _) =>
+        // Narrator toggles a check box without raising Click, so follow the state itself.
+        async void Changed(object sender, RoutedEventArgs e)
         {
             if (applyingSettings)
                 return;
             bool on = toggle.IsChecked == true;
             await SaveSettingAsync(settings => write(settings, on));
-        };
+        }
+        toggle.Checked += Changed;
+        toggle.Unchecked += Changed;
         AddRow(general, label, help, toggle);
     }
 
@@ -360,8 +365,10 @@ public partial class MainWindow
         TestSetStartup = enabled => registry = enabled ? "synthetic new command" : null;
         TestRestoreStartup = previous => registry = previous;
         var toggle = switches[0].Control;
-        toggle.IsChecked = !savedSettings.StartWithWindows;
-        await SaveSettingAsync(settings => settings.StartWithWindows = toggle.IsChecked == true);
+        // Narrator uses this pattern. It changes IsChecked without raising Click.
+        ((IToggleProvider)new CheckBoxAutomationPeer(toggle)).Toggle();
+        await settingsWrites.WaitAsync();
+        settingsWrites.Release();
         bool rolledBack = toggle.IsChecked == savedSettings.StartWithWindows &&
             registry == "synthetic startup command" && requests == 1 && settingsError.Visibility == Visibility.Visible;
         dns.Text = "1.1.";

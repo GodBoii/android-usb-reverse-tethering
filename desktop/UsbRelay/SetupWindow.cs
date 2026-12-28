@@ -166,7 +166,9 @@ internal sealed class SetupWindow : Window
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
         var download = new Button { Content = UiText.Get("SetupDownloadTools"), IsEnabled = false };
         download.SetResourceReference(StyleProperty, "Primary");
-        consent.Click += (_, _) => download.IsEnabled = consent.IsChecked == true;
+        // Narrator toggles a check box without raising Click.
+        consent.Checked += (_, _) => download.IsEnabled = true;
+        consent.Unchecked += (_, _) => download.IsEnabled = false;
         var cancel = DesktopLayout.Button(UiText.Get("Cancel"), (_, _) => downloadCancellation?.Cancel());
         cancel.Visibility = Visibility.Collapsed;
         AddActions(download, cancel);
