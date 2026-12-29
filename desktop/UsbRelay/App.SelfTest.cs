@@ -6,10 +6,12 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
 namespace UsbRelayDesktop;
@@ -238,6 +240,36 @@ public partial class App
         result["adb_guidance_keeps_distinct_detail"] = hidesRepeatedDetail &&
             view.HeroMessage.Text == UiText.Get("AdbUnavailableGuidance") && view.HeroGuidance.Text == adbError.Message &&
             view.HeroGuidance.Visibility == Visibility.Visible;
+        result["connection_status_announcements"] = await CheckConnectionAnnouncementsAsync(view);
+    }
+
+    private static async Task<bool> CheckConnectionAnnouncementsAsync(MainWindow view)
+    {
+        await view.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+        var announcements = new List<(string Name, AutomationLiveSetting Setting)>();
+        void Capture(AutomationPeer peer) => announcements.Add((peer.GetName(), peer.GetLiveSetting()));
+
+        view.ConnectionAnnouncement += Capture;
+        try
+        {
+            async Task<bool> Announces(string snapshot, params string[] keys)
+            {
+                announcements.Clear();
+                view.Apply(PreviewSnapshot(snapshot));
+                await view.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+                return announcements.SequenceEqual(keys.Select(key => (UiText.Get(key), AutomationLiveSetting.Polite)));
+            }
+
+            bool connected = await Announces("connected", "HeroConnected");
+            bool sharing = await Announces("phone_sharing", "HeroPhoneSharing");
+            bool unchanged = await Announces("phone_sharing");
+            bool titleAndGuidance = await Announces("connecting", "HeroConnecting", "ConnectingGuidance");
+            return connected && sharing && unchanged && titleAndGuidance;
+        }
+        finally
+        {
+            view.ConnectionAnnouncement -= Capture;
+        }
     }
 
     private static void CheckActivePhoneSelection(MainWindow view, Dictionary<string, bool> result)
