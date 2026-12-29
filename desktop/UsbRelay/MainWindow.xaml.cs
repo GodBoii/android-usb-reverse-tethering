@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private string[] cableContent = Array.Empty<string>();
 
     public event Action<Snapshot>? SnapshotApplied;
+    internal event Action<AutomationPeer>? ConnectionAnnouncement;
 
     public MainWindow(Backend? backend)
     {
@@ -293,7 +294,7 @@ public partial class MainWindow : Window
         var copy = ConnectionCopy(screen, name, device?.Trusted == true, phone?.Trust != null, identityAttributed);
         string help = DistinctDetail(copy.Help, copy.Title, copy.Message);
         string more = DistinctDetail(copy.More, copy.Title, copy.Message, help);
-        HeroTitle.Text = copy.Title;
+        UpdateLiveRegion(HeroTitle, copy.Title);
         HeroMessage.Text = copy.Message;
         GuidanceTitle.Text = copy.HelpTitle;
         GuidanceTitle.Visibility = Visible(copy.HelpTitle.Length > 0 && help.Length > 0);
@@ -309,16 +310,23 @@ public partial class MainWindow : Window
             GuidanceButton.ClearValue(Control.ForegroundProperty);
         GuidancePanel.Visibility = Visible(help.Length > 0 || more.Length > 0 || copy.Action.Length > 0);
         HeroGuidance.Visibility = Visible(help.Length > 0);
-        if (HeroGuidance.Text != help)
+        UpdateLiveRegion(HeroGuidance, help);
+    }
+
+    private void UpdateLiveRegion(TextBlock region, string text)
+    {
+        if (region.Text == text)
+            return;
+        region.Text = text;
+        if (text.Length == 0)
+            return;
+        Dispatcher.InvokeAsync(() =>
         {
-            HeroGuidance.Text = help;
-            if (help.Length > 0)
-                Dispatcher.InvokeAsync(() =>
-                {
-                    if (HeroGuidance.Text == help)
-                        UIElementAutomationPeer.CreatePeerForElement(HeroGuidance)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-                }, System.Windows.Threading.DispatcherPriority.Loaded);
-        }
+            if (region.Text != text || UIElementAutomationPeer.CreatePeerForElement(region) is not { } peer)
+                return;
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            ConnectionAnnouncement?.Invoke(peer);
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private static string DistinctDetail(string detail, params string[] previous) =>

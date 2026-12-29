@@ -121,7 +121,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock x:Name="HeroTitle" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap"
-                                       AutomationProperties.HeadingLevel="Level1"/>
+                                       AutomationProperties.HeadingLevel="Level1" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock x:Name="HeroMessage" FontSize="15" Foreground="{DynamicResource Muted}"
                                        TextWrapping="Wrap" MaxWidth="445" HorizontalAlignment="Left" Margin="0,5,0,0"/>
                         </StackPanel>
